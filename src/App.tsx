@@ -17,49 +17,66 @@ import { authAPI, employeeAPI, companyAPI } from './api/client';
 function App() {
   const [view, setView] = useState<'login' | 'signup' | 'hr-portal' | 'employee-portal' | 'reset-password' | 'forgot-password'>('login');
   
-  // Data States
+  // Data States — start empty; only populate after login
   const [companies, setCompanies] = useState<Company[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   
   // Session States
-  const [session, setSession] = useState<{ role: 'hr' | 'employee'; id: string; name: string } | null>(null);
+  const [session, setSession] = useState<{ role: 'hr' | 'employee'; id: string; name: string; companyId: string; companyName: string } | null>(null);
   const [employeeToReset, setEmployeeToReset] = useState<Employee | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
+  const [isBackendAvailable, setIsBackendAvailable] = useState(false);
 
   // Initialize data & check session on mount
   useEffect(() => {
-    seedInitialData();
-    const localCompanies = getCompanies();
-    const localEmployees = getEmployees();
-    setCompanies(localCompanies);
-    setEmployees(localEmployees);
-
     const initBackendSession = async () => {
       try {
-        // Fetch fresh company & employee data from API
-        const [apiCompanies, apiEmployees] = await Promise.all([
-          companyAPI.getAll().catch(() => null),
-          employeeAPI.getAll().catch(() => null),
-        ]);
+        // Check if backend is alive first
+        const healthy = await companyAPI.checkHealth().catch(() => false);
+        setIsBackendAvailable(healthy);
 
-        if (apiCompanies && apiCompanies.length > 0) {
-          setCompanies(apiCompanies);
-          saveCompanies(apiCompanies);
-        }
+        if (healthy) {
+          // Backend is online — verify active JWT session only
+          const meRes = await authAPI.getMe().catch(() => null);
+          if (meRes && meRes.success && meRes.session) {
+            // Valid session found — now fetch company-scoped data
+            const [apiCompanies, apiEmployees] = await Promise.all([
+              companyAPI.getAll().catch(() => null),
+              employeeAPI.getAll().catch(() => null),
+            ]);
 
-        if (apiEmployees && apiEmployees.length > 0) {
-          setEmployees(apiEmployees);
-          saveEmployees(apiEmployees);
-        }
+            if (apiCompanies !== null) {
+              setCompanies(apiCompanies);
+              saveCompanies(apiCompanies);
+            }
 
-        // Verify active JWT token if available
-        const meRes = await authAPI.getMe().catch(() => null);
-        if (meRes && meRes.success && meRes.session) {
-          setSession(meRes.session);
-          setView(meRes.session.role === 'hr' ? 'hr-portal' : 'employee-portal');
+            // Always use API employee list (even empty []) — never fall back to stale localStorage
+            if (apiEmployees !== null) {
+              setEmployees(apiEmployees);
+              saveEmployees(apiEmployees);
+            }
+
+            setSession({
+              role: meRes.session.role,
+              id: meRes.session.id,
+              name: meRes.session.name,
+              companyId: meRes.session.companyId,
+              companyName: meRes.session.companyName,
+            });
+            setView(meRes.session.role === 'hr' ? 'hr-portal' : 'employee-portal');
+          }
+          // No valid session → show login, employees/companies stay empty
+        } else {
+          // Backend offline → use localStorage with seeded demo data as fallback
+          seedInitialData();
+          setCompanies(getCompanies());
+          setEmployees(getEmployees());
         }
       } catch (err) {
-        console.log('[App] Starting in standalone mode:', err);
+        console.log('[App] Falling back to standalone mode:', err);
+        seedInitialData();
+        setCompanies(getCompanies());
+        setEmployees(getEmployees());
       } finally {
         setIsLoadingSession(false);
       }
@@ -68,6 +85,28 @@ function App() {
     initBackendSession();
   }, []);
 
+  /**
+   * Called after a successful login to load this company's employees from the API.
+   */
+  const loadCompanyDataAfterLogin = async () => {
+    try {
+      const [apiCompanies, apiEmployees] = await Promise.all([
+        companyAPI.getAll().catch(() => null),
+        employeeAPI.getAll().catch(() => null),
+      ]);
+      if (apiCompanies !== null) {
+        setCompanies(apiCompanies);
+        saveCompanies(apiCompanies);
+      }
+      if (apiEmployees !== null) {
+        setEmployees(apiEmployees);
+        saveEmployees(apiEmployees);
+      }
+    } catch (err) {
+      console.warn('[App] Failed to load company data after login:', err);
+    }
+  };
+
   const handleRegisterCompany = (newCompany: Company) => {
     const updated = [...companies, newCompany];
     setCompanies(updated);
@@ -75,12 +114,31 @@ function App() {
   };
 
   const handleAddEmployee = async (newEmployee: Employee) => {
+    // Try API create first
+    let apiCreateSucceeded = false;
     try {
-      await employeeAPI.create(newEmployee);
+      const createRes = await employeeAPI.create(newEmployee);
+      console.log('[App] Employee created via API:', createRes);
+      apiCreateSucceeded = true;
     } catch (err) {
-      console.warn('[App.handleAddEmployee] API create fallback:', err);
+      console.warn('[App.handleAddEmployee] API create failed:', err);
     }
 
+    // Always try to refresh from API (even if create failed, in case it partially succeeded)
+    try {
+      const fresh = await employeeAPI.getAll();
+      console.log('[App] Refreshed employees from API:', fresh.length, 'employees, session companyId:', session?.companyId);
+      if (fresh.length > 0 || apiCreateSucceeded) {
+        setEmployees(fresh);
+        saveEmployees(fresh);
+        return;
+      }
+    } catch (err) {
+      console.warn('[App.handleAddEmployee] API getAll failed:', err);
+    }
+
+    // Final local fallback
+    console.log('[App] Using local fallback to add employee with companyId:', newEmployee.companyId);
     const updated = [...employees, newEmployee];
     setEmployees(updated);
     saveEmployees(updated);
@@ -112,18 +170,22 @@ function App() {
     saveEmployees(updated);
   };
 
-  const handlePasswordChangeSuccess = (updatedEmployee: Employee) => {
-    const updated = employees.map(emp => 
-      emp.id === updatedEmployee.id ? updatedEmployee : emp
-    );
-    setEmployees(updated);
-    saveEmployees(updated);
+  const handlePasswordChangeSuccess = async (updatedEmployee: Employee) => {
+    // Set session first with the employee's companyId
+    const empCompanyId = updatedEmployee.companyId || '';
+    const company = companies.find(c => c.id === empCompanyId);
     
     setSession({
       role: 'employee',
       id: updatedEmployee.id,
       name: `${updatedEmployee.firstName} ${updatedEmployee.lastName}`,
+      companyId: empCompanyId,
+      companyName: company?.name || '',
     });
+    
+    // Load fresh company-scoped data from API (employees, companies)
+    await loadCompanyDataAfterLogin();
+    
     setEmployeeToReset(null);
     setView('employee-portal');
   };
@@ -132,6 +194,9 @@ function App() {
     authAPI.logout();
     setSession(null);
     setEmployeeToReset(null);
+    // Clear employee/company list so next login starts fresh
+    setEmployees([]);
+    setCompanies([]);
     setView('login');
   };
 
@@ -167,8 +232,18 @@ function App() {
               <LoginCard
                 onSwitchToSignup={() => setView('signup')}
                 onSwitchToForgotPassword={() => setView('forgot-password')}
-                onLoginSuccess={(userSession) => {
-                  setSession(userSession);
+                onLoginSuccess={async (userSession) => {
+                  // Clear stale data before loading fresh company-scoped data
+                  setEmployees([]);
+                  setCompanies([]);
+                  await loadCompanyDataAfterLogin();
+                  setSession({
+                    role: userSession.role,
+                    id: userSession.id,
+                    name: userSession.name,
+                    companyId: (userSession as any).companyId || '',
+                    companyName: (userSession as any).companyName || '',
+                  });
                   setView(userSession.role === 'hr' ? 'hr-portal' : 'employee-portal');
                 }}
                 onRequirePasswordChange={(employee) => {

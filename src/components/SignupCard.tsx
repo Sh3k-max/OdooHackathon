@@ -90,16 +90,30 @@ export const SignupCard: React.FC<SignupCardProps> = ({
       setIsLoading(false);
       if (res.verification?.otpCode) {
         setReceivedOtpDemo(res.verification.otpCode);
-        setOtpCode(res.verification.otpCode); // Pre-fill for instant demoing
+        // Do not auto-fill otpCode for production/real flow
       }
 
       // Transition to OTP verification step
       setStep('otp');
     } catch (apiError: any) {
-      console.warn('[SignupCard] API error, using fallback:', apiError.message);
       setIsLoading(false);
 
-      // Local fallback
+      // If this is an API validation error (server responded with an error message),
+      // show it to the user — do NOT fall through to the local offline fallback.
+      if (apiError.message) {
+        // Special case: if the company already exists (user went back and re-submitted),
+        // just go to the OTP step again instead of re-registering.
+        if (apiError.message.toLowerCase().includes('already exists')) {
+          setError('');
+          setStep('otp');
+          return;
+        }
+        setError(apiError.message);
+        return;
+      }
+
+      // True network failure — use local offline fallback
+      console.warn('[SignupCard] Backend unreachable, using offline fallback.');
       const prefix = getCompanyPrefix(companyName);
       const newCompany: Company = {
         id: 'company_' + Date.now(),

@@ -7,6 +7,7 @@ interface EmployeeDetailModalProps {
   employee: Employee;
   viewerRole: 'hr' | 'employee';
   isOwnProfile: boolean;
+  companyName?: string;
   onClose: () => void;
   onUpdateEmployee?: (updated: Employee) => void;
   onDeleteEmployee?: (id: string) => void;
@@ -16,6 +17,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
   employee,
   viewerRole,
   isOwnProfile,
+  companyName,
   onClose,
   onUpdateEmployee,
   onDeleteEmployee,
@@ -410,7 +412,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
             <div className="md:col-span-7 grid grid-cols-2 gap-4 text-xs font-medium text-gray-600 self-center">
               <div>
                 <span className="text-[10px] uppercase text-gray-400 font-bold block mb-0.5">Company</span>
-                <span className="text-gray-800 font-bold">Odoo India Ltd.</span>
+                <span className="text-gray-800 font-bold">{companyName || 'HRMS'}</span>
               </div>
               <div>
                 <span className="text-[10px] uppercase text-gray-400 font-bold block mb-0.5">Department</span>
@@ -856,7 +858,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   </label>
                   <input
                     type="text"
-                    disabled={!canEditDetails}
+                    disabled={!isHR}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 bg-white disabled:bg-gray-50 disabled:text-gray-500 focus:outline-none focus:border-[#604058] font-mono"
                     value={empCode}
                     onChange={(e) => setEmpCode(e.target.value)}

@@ -99,3 +99,69 @@ ${companyName}`,
     return { sent: false, error };
   }
 };
+
+export const sendSignupOTPEmail = async (
+  email: string,
+  otpCode: string,
+  companyName: string
+) => {
+  const host = process.env.SMTP_HOST;
+  const port = Number(process.env.SMTP_PORT) || 587;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  const secure = process.env.SMTP_SECURE === 'true';
+  const from = process.env.SMTP_FROM || `"Odoo HRMS Security" <noreply@odooindia.com>`;
+
+  const mailOptions = {
+    from,
+    to: email,
+    subject: `Verify Your HRMS Registry Registration Code`,
+    text: `Your Odoo HRMS registration code for ${companyName} is: ${otpCode}\nThis code will expire in 10 minutes.`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <h2 style="color: #604058; margin: 0;">Odoo HRMS</h2>
+          <p style="color: #666; margin: 5px 0 0 0;">Company Registration Verification</p>
+        </div>
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
+        <p>Hello,</p>
+        <p>Thank you for registering <strong>${companyName}</strong> on our HRMS platform. Please use the verification code below to complete your registration:</p>
+        <div style="text-align: center; background-color: #f8f9fa; border: 1px dashed #604058; padding: 15px; border-radius: 6px; margin: 20px 0; font-size: 24px; font-weight: bold; letter-spacing: 4px; color: #604058;">
+          ${otpCode}
+        </div>
+        <p style="font-size: 12px; color: #777;">This code is valid for 10 minutes. If you did not request this registration, please ignore this email.</p>
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
+        <p style="font-size: 11px; color: #999; text-align: center; margin: 0;">Odoo HRMS Security Team</p>
+      </div>
+    `
+  };
+
+  if (!host || !user || !pass) {
+    console.log(`\n================================================================================`);
+    console.log(`✉️  [MAIL SIMULATOR] SMTP not fully configured. Logging OTP email:`);
+    console.log(`To: ${email}`);
+    console.log(`Subject: ${mailOptions.subject}`);
+    console.log(`Body:\n${mailOptions.text}`);
+    console.log(`================================================================================\n`);
+    return { sent: true, simulated: true };
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure,
+      auth: {
+        user,
+        pass
+      }
+    });
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✉️  [MAIL] OTP registration email successfully sent to ${email} (Message ID: ${info.messageId})`);
+    return { sent: true, simulated: false };
+  } catch (error) {
+    console.error(`💥 [MAIL] Failed to dispatch OTP email to ${email}:`, error);
+    return { sent: false, error };
+  }
+};

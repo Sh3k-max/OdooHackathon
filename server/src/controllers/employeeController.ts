@@ -134,9 +134,9 @@ export const employeeController = {
       const tempPassword = generateTempPassword();
       const passwordHash = await hashPassword(tempPassword);
 
-      // Auto-generate work email if not provided
+      // Auto-generate work email if not provided — include serial to guarantee uniqueness
       const cleanCompName = company.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const defaultEmail = `${firstName.trim().toLowerCase()}.${lastName.trim().toLowerCase()}@${cleanCompName}.com`;
+      const defaultEmail = `${firstName.trim().toLowerCase()}.${lastName.trim().toLowerCase()}${nextSerial > 1 ? nextSerial : ''}@${cleanCompName}.com`;
       const employeeEmail = customEmail || defaultEmail;
 
       const randomPhone = '9' + Math.floor(100000000 + Math.random() * 900000000);

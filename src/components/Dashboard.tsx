@@ -11,7 +11,7 @@ import { getAttendanceLogs, saveAttendanceLogs, getTimeOffRequests, saveTimeOffR
 import { attendanceAPI, timeoffAPI, companyAPI } from '../api/client';
 
 interface DashboardProps {
-  currentSession: { role: 'hr' | 'employee'; id: string; name: string };
+  currentSession: { role: 'hr' | 'employee'; id: string; name: string; companyId: string; companyName: string };
   companies: Company[];
   employees: Employee[];
   onAddEmployee: (employee: Employee) => void;
@@ -45,10 +45,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
     attendanceStatus: 'checked_in' as const,
     password: '',
     isTempPassword: false,
-    companyId: companies[0]?.id || 'demo-company-id',
+    companyId: currentSession.companyId || companies[0]?.id || 'demo-company-id',
   };
 
-  const activeCompany = companies.find(c => c.id === currentEmployeeRecord.companyId) || companies[0] || { id: 'demo-company-id', name: 'Odoo India', logo: '' };
+  // Use session.companyId directly for reliable company lookup (works for HR and employees)
+  const activeCompany = companies.find(c => c.id === currentSession.companyId)
+    || companies.find(c => c.id === currentEmployeeRecord.companyId)
+    || companies[0]
+    || { id: 'demo-company-id', name: currentSession.companyName || 'HRMS', logo: '', prefix: 'HR', hrEmail: '' };
 
   const [activeTab, setActiveTab] = useState<'employees' | 'attendance' | 'timeoff'>('employees');
 
@@ -268,28 +272,64 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
-  const handleApproveTimeOffRequest = (id: string, status: 'approved' | 'rejected', adminComment?: string) => {
-    const updated = timeOffRequests.map((req) => {
-      if (req.id === id) {
-        if (status === 'approved') {
-          updateEmployeeStatus(req.employeeId, 'leave');
-        } else if (status === 'rejected') {
-          updateEmployeeStatus(req.employeeId, 'present');
-        }
-        return { ...req, status, adminComment };
+  const handleApproveTimeOffRequest = async (id: string, status: 'approved' | 'rejected', adminComment?: string) => {
+    try {
+      if (isBackendOnline) {
+        await timeoffAPI.updateStatus(id, status);
       }
-      return req;
-    });
-    setTimeOffRequests(updated);
-    saveTimeOffRequests(updated);
+      
+      const updated = timeOffRequests.map((req) => {
+        if (req.id === id) {
+          if (status === 'approved') {
+            updateEmployeeStatus(req.employeeId, 'leave');
+          } else if (status === 'rejected') {
+            updateEmployeeStatus(req.employeeId, 'present');
+          }
+          return { ...req, status, adminComment };
+        }
+        return req;
+      });
+      setTimeOffRequests(updated);
+      saveTimeOffRequests(updated);
+    } catch (err) {
+      console.error('Failed to update leave status on backend:', err);
+      // Fallback to local update
+      const updated = timeOffRequests.map((req) => {
+        if (req.id === id) {
+          if (status === 'approved') {
+            updateEmployeeStatus(req.employeeId, 'leave');
+          } else if (status === 'rejected') {
+            updateEmployeeStatus(req.employeeId, 'present');
+          }
+          return { ...req, status, adminComment };
+        }
+        return req;
+      });
+      setTimeOffRequests(updated);
+      saveTimeOffRequests(updated);
+    }
   };
 
-  // Filter employees list by search query
-  const filteredEmployees = employees.filter((emp) =>
-    `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    emp.loginId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (emp.department && emp.department.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  // Filter employees list by search query and companyId
+  const sessionCompanyId = currentSession.companyId || currentEmployeeRecord.companyId;
+  
+  // Debug: log companyId matching
+  if (employees.length > 0) {
+    console.log('[Dashboard] Filtering employees:', {
+      totalEmployees: employees.length,
+      sessionCompanyId,
+      employeeCompanyIds: employees.map(e => e.companyId),
+    });
+  }
+  
+  const filteredEmployees = employees.filter((emp) => {
+    const matchesCompany = emp.companyId === sessionCompanyId;
+    if (!matchesCompany) return false;
+    
+    return `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      emp.loginId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (emp.department && emp.department.toLowerCase().includes(searchQuery.toLowerCase()));
+  });
 
   return (
     <div className="w-full min-h-screen flex flex-col bg-white overflow-hidden">
@@ -299,11 +339,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {/* Logo and Menu Tabs */}
         <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {activeCompany.logo ? (
-              <img src={activeCompany.logo} alt="Logo" className="h-8 w-auto object-contain" />
+              <img src={activeCompany.logo} alt={activeCompany.name} className="h-8 w-auto object-contain max-w-[140px]" />
             ) : (
-              <img src="/logo.png" alt="Odoo Logo" className="h-8 w-auto object-contain" />
+              <div className="h-8 px-3 bg-[#604058] rounded-lg flex items-center justify-center">
+                <span className="text-white font-extrabold text-sm tracking-wide">{activeCompany.name || 'HRMS'}</span>
+              </div>
             )}
           </div>
 
@@ -534,6 +576,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           employee={selectedEmployee}
           viewerRole={currentSession.role}
           isOwnProfile={selectedEmployee.id === currentSession.id || selectedEmployee.loginId === currentSession.id}
+          companyName={activeCompany.name}
           onClose={() => setSelectedEmployee(null)}
           onUpdateEmployee={onUpdateEmployee}
           onDeleteEmployee={(id) => {
@@ -549,6 +592,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           employee={currentEmployeeRecord as Employee}
           viewerRole={currentSession.role}
           isOwnProfile={true}
+          companyName={activeCompany.name}
           onClose={() => setShowMyProfileModal(false)}
           onUpdateEmployee={onUpdateEmployee}
         />

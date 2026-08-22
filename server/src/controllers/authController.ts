@@ -10,6 +10,7 @@ import {
 } from '../utils/security.js';
 import { getClientIp } from '../middleware/auth.js';
 import type { Company, VerificationOTP } from '../types.js';
+import { sendSignupOTPEmail } from '../utils/mailer.js';
 
 export const authController = {
   /**
@@ -102,6 +103,11 @@ export const authController = {
         userAgent: req.headers['user-agent']
       });
 
+      // Send SMTP or simulator mail
+      await sendSignupOTPEmail(email.trim().toLowerCase(), otpCode, companyName.trim()).catch(err => {
+        console.error('Failed to send registration OTP email:', err);
+      });
+
       console.log(`\n========================================`);
       console.log(`[VERIFICATION OTP] For: ${email}`);
       console.log(`[OTP CODE]: ${otpCode} (Valid for 10 min)`);
@@ -117,10 +123,9 @@ export const authController = {
           hrEmail: newCompany.hrEmail,
           logo: newCompany.logo
         },
-        // Return OTP for convenient demonstration / instant hackathon testing
+        // Return metadata for verification context (Omit returning otpCode for production/real flow)
         verification: {
           identifier: email,
-          otpCode: otpCode, // For demo convenience
           expiresInMinutes: 10
         }
       });
@@ -516,7 +521,6 @@ export const authController = {
         message: `Verification code sent to ${identifier}.`,
         verification: {
           identifier,
-          otpCode, // For demo convenience
           expiresInMinutes: 10
         }
       });

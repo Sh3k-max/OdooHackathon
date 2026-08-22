@@ -6,7 +6,7 @@ import { authAPI } from '../api/client';
 interface LoginCardProps {
   onSwitchToSignup: () => void;
   onSwitchToForgotPassword: () => void;
-  onLoginSuccess: (session: { role: 'hr' | 'employee'; id: string; name: string; email?: string; loginId?: string }) => void;
+  onLoginSuccess: (session: { role: 'hr' | 'employee'; id: string; name: string; email?: string; loginId?: string; companyId?: string; companyName?: string }) => void;
   onRequirePasswordChange: (employee: Employee) => void;
   employees: Employee[];
   companies: Company[];
@@ -28,14 +28,9 @@ export const LoginCard: React.FC<LoginCardProps> = ({
   const [selectedRole, setSelectedRole] = useState<'hr' | 'employee'>('hr');
 
   useEffect(() => {
-    // Initial autofill for easy hackathon demoing
-    if (selectedRole === 'hr') {
-      setLoginIdOrEmail('hr@odooindia.com');
-      setPassword('adminPassword123');
-    } else {
-      setLoginIdOrEmail('OIJODO20220001');
-      setPassword('tempPassword123');
-    }
+    // Clear fields when switching roles
+    setLoginIdOrEmail('');
+    setPassword('');
   }, [selectedRole]);
 
   const handleRoleChange = (role: 'hr' | 'employee') => {
@@ -93,6 +88,8 @@ export const LoginCard: React.FC<LoginCardProps> = ({
             role: 'hr',
             id: 'hr-admin',
             name: matchedCompany ? `${matchedCompany.name} Admin` : 'HR Officer',
+            companyId: matchedCompany?.id || 'demo-company-id',
+            companyName: matchedCompany?.name || 'HRMS',
           });
           return;
         }
@@ -114,6 +111,8 @@ export const LoginCard: React.FC<LoginCardProps> = ({
               role: 'employee',
               id: matchedEmployee.id,
               name: `${matchedEmployee.firstName} ${matchedEmployee.lastName}`,
+              companyId: matchedEmployee.companyId || 'demo-company-id',
+              companyName: '',
             });
           }
           return;

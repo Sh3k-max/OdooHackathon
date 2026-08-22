@@ -103,7 +103,7 @@ app.use('/api/companies', companyRouter);
 // -------------------------------------------------------------
 const employeeRouter = express.Router();
 
-employeeRouter.get('/', employeeController.getAll); // Public or authenticated listing
+employeeRouter.get('/', authenticateToken, employeeController.getAll); // Authenticated listing
 employeeRouter.get('/:id', authenticateToken, employeeController.getById);
 employeeRouter.post('/', authenticateToken, requireRole(['hr']), employeeController.create);
 employeeRouter.put('/:id', authenticateToken, employeeController.update);
@@ -116,9 +116,9 @@ app.use('/api/employees', employeeRouter);
 // -------------------------------------------------------------
 const attendanceRouter = express.Router();
 
-attendanceRouter.get('/', attendanceController.getLogs);
-attendanceRouter.post('/check-in', attendanceController.checkIn);
-attendanceRouter.post('/check-out', attendanceController.checkOut);
+attendanceRouter.get('/', authenticateToken, attendanceController.getLogs);
+attendanceRouter.post('/check-in', authenticateToken, attendanceController.checkIn);
+attendanceRouter.post('/check-out', authenticateToken, attendanceController.checkOut);
 
 app.use('/api/attendance', attendanceRouter);
 
@@ -127,8 +127,8 @@ app.use('/api/attendance', attendanceRouter);
 // -------------------------------------------------------------
 const timeoffRouter = express.Router();
 
-timeoffRouter.get('/', timeoffController.getAll);
-timeoffRouter.post('/', timeoffController.create);
+timeoffRouter.get('/', authenticateToken, timeoffController.getAll);
+timeoffRouter.post('/', authenticateToken, timeoffController.create);
 timeoffRouter.patch('/:id/status', authenticateToken, requireRole(['hr']), timeoffController.updateStatus);
 
 app.use('/api/timeoff', timeoffRouter);

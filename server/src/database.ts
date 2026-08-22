@@ -102,7 +102,7 @@ sqlDb.exec(`
   CREATE TABLE IF NOT EXISTS attendanceLogs (
     id TEXT PRIMARY KEY,
     companyId TEXT NOT NULL,
-    employeeId TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+    employeeId TEXT NOT NULL,
     employeeName TEXT NOT NULL,
     date TEXT NOT NULL,
     checkIn TEXT NOT NULL,
@@ -114,7 +114,7 @@ sqlDb.exec(`
   CREATE TABLE IF NOT EXISTS timeOffRequests (
     id TEXT PRIMARY KEY,
     companyId TEXT NOT NULL,
-    employeeId TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+    employeeId TEXT NOT NULL,
     employeeName TEXT NOT NULL,
     startDate TEXT NOT NULL,
     endDate TEXT NOT NULL,

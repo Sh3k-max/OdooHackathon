@@ -53,11 +53,14 @@ export const timeoffController = {
       }
 
       const now = new Date().toISOString();
+      const employee = employeeId ? db.employees.findById(employeeId) : null;
+      const targetEmpName = employee ? `${employee.firstName} ${employee.lastName}` : (employeeName || 'HR Admin');
+
       const newRequest: TimeOffRequest = {
         id: 'to_' + Date.now(),
         companyId,
-        employeeId: employeeId || 'demo-employee-id',
-        employeeName: employeeName || 'Employee',
+        employeeId: employeeId || 'emp_' + Date.now(),
+        employeeName: targetEmpName,
         startDate,
         endDate,
         reason: reason.trim(),
@@ -73,7 +76,7 @@ export const timeoffController = {
         userId: employeeId,
         userRole: req.user?.role || 'employee',
         action: 'TIMEOFF_REQUESTED',
-        details: `${employeeName} requested time-off from ${startDate} to ${endDate} (${reason})`,
+        details: `${targetEmpName} requested time-off from ${startDate} to ${endDate} (${reason})`,
         ipAddress: getClientIp(req),
         userAgent: req.headers['user-agent']
       });
@@ -118,11 +121,13 @@ export const timeoffController = {
       });
 
       // If approved, update employee status badge to 'leave'
+      const emp = db.employees.findById(request.employeeId);
       if (status === 'approved') {
-        db.employees.update(request.employeeId, { status: 'leave' });
+        if (emp) {
+          db.employees.update(request.employeeId, { status: 'leave' });
+        }
       } else if (status === 'rejected') {
         // Restore to present/absent if currently leave
-        const emp = db.employees.findById(request.employeeId);
         if (emp && emp.status === 'leave') {
           db.employees.update(request.employeeId, { status: 'present' });
         }

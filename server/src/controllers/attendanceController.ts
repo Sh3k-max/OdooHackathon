@@ -44,7 +44,7 @@ export const attendanceController = {
     try {
       const employeeId = req.user?.userId || req.body.employeeId;
       const employee = employeeId ? db.employees.findById(employeeId) : null;
-      const employeeName = req.user?.name || (employee ? `${employee.firstName} ${employee.lastName}` : req.body.employeeName || 'Employee');
+      const employeeName = req.user?.name || (employee ? `${employee.firstName} ${employee.lastName}` : req.body.employeeName || 'HR Admin');
       const companyId = req.user?.companyId || (employee ? employee.companyId : req.body.companyId || 'demo-company-id');
 
       if (!employeeId) {
@@ -79,11 +79,13 @@ export const attendanceController = {
 
       db.attendance.create(newRecord);
 
-      // Update employee status to present and checked_in
-      db.employees.update(employeeId, {
-        status: 'present',
-        attendanceStatus: 'checked_in'
-      });
+      // Update employee status to present and checked_in if employee record exists
+      if (employee) {
+        db.employees.update(employeeId, {
+          status: 'present',
+          attendanceStatus: 'checked_in'
+        });
+      }
 
       db.audit.add({
         companyId,
@@ -113,7 +115,7 @@ export const attendanceController = {
     try {
       const employeeId = req.user?.userId || req.body.employeeId;
       const employee = employeeId ? db.employees.findById(employeeId) : null;
-      const employeeName = req.user?.name || (employee ? `${employee.firstName} ${employee.lastName}` : req.body.employeeName || 'Employee');
+      const employeeName = req.user?.name || (employee ? `${employee.firstName} ${employee.lastName}` : req.body.employeeName || 'HR Admin');
       const companyId = req.user?.companyId || (employee ? employee.companyId : 'demo-company-id');
       const recordId = req.body.recordId;
 
@@ -151,7 +153,9 @@ export const attendanceController = {
           createdAt: now.toISOString()
         };
         db.attendance.create(fallbackRecord);
-        db.employees.update(employeeId, { attendanceStatus: 'checked_out' });
+        if (employee) {
+          db.employees.update(employeeId, { attendanceStatus: 'checked_out', status: 'absent' });
+        }
 
         res.json({
           success: true,
@@ -181,10 +185,13 @@ export const attendanceController = {
         workingHours
       });
 
-      // Update employee status to checked_out
-      db.employees.update(employeeId, {
-        attendanceStatus: 'checked_out'
-      });
+      // Update employee status to checked_out if employee record exists
+      if (employee) {
+        db.employees.update(employeeId, {
+          attendanceStatus: 'checked_out',
+          status: 'absent'
+        });
+      }
 
       db.audit.add({
         companyId: activeRecord.companyId,
