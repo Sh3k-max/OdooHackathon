@@ -93,6 +93,8 @@ export const employeeController = {
       const {
         firstName,
         lastName,
+        email,
+        phone,
         yearOfJoining,
         department,
         manager,
@@ -125,22 +127,50 @@ export const employeeController = {
       const existingInYear = db.employees.filter(
         e => e.companyId === company.id && e.yearOfJoining === year
       );
-      const nextSerial = existingInYear.length + 1;
+      let nextSerial = existingInYear.length + 1;
 
-      // Auto-generate standard Login ID
-      const generatedLoginId = buildLoginId(company.prefix, firstName, lastName, year, nextSerial);
+      // Auto-generate standard Login ID (guaranteed unique)
+      let candidateLoginId = buildLoginId(company.prefix, firstName, lastName, year, nextSerial);
+      while (db.employees.findByLoginId(candidateLoginId)) {
+        nextSerial++;
+        candidateLoginId = buildLoginId(company.prefix, firstName, lastName, year, nextSerial);
+      }
+      const generatedLoginId = candidateLoginId;
 
       // Auto-generate temporary password
       const tempPassword = generateTempPassword();
       const passwordHash = await hashPassword(tempPassword);
 
-      // Auto-generate work email if not provided — include serial to guarantee uniqueness
-      const cleanCompName = company.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const defaultEmail = `${firstName.trim().toLowerCase()}.${lastName.trim().toLowerCase()}${nextSerial > 1 ? nextSerial : ''}@${cleanCompName}.com`;
-      const employeeEmail = customEmail || defaultEmail;
+      // Determine work email and guarantee uniqueness
+      const providedEmail = (customEmail || email || '').trim().toLowerCase();
+      let employeeEmail: string;
 
+      if (providedEmail) {
+        const existingWithEmail = db.employees.findByEmail(providedEmail);
+        if (existingWithEmail) {
+          res.status(409).json({
+            success: false,
+            message: `An employee with email "${providedEmail}" is already registered.`
+          });
+          return;
+        }
+        employeeEmail = providedEmail;
+      } else {
+        // Auto-generate unique work email: first.last@company.com or first.last.2@company.com
+        const cleanCompName = (company.name || 'company').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const baseUsername = `${firstName.trim().toLowerCase()}.${lastName.trim().toLowerCase()}`.replace(/[^a-z0-9.]/g, '');
+        let candidateEmail = `${baseUsername}@${cleanCompName}.com`;
+        let counter = 1;
+        while (db.employees.findByEmail(candidateEmail)) {
+          counter++;
+          candidateEmail = `${baseUsername}.${counter}@${cleanCompName}.com`;
+        }
+        employeeEmail = candidateEmail;
+      }
+
+      const providedPhone = (customPhone || phone || '').trim();
       const randomPhone = '9' + Math.floor(100000000 + Math.random() * 900000000);
-      const employeePhone = customPhone || randomPhone;
+      const employeePhone = providedPhone || randomPhone;
 
       const now = new Date().toISOString();
       const employeeId = 'emp_' + Date.now();
@@ -271,6 +301,17 @@ export const employeeController = {
       // If non-HR tries to update salaryInfo, ignore or block
       if (req.user?.role !== 'hr' && updates.salaryInfo) {
         delete updates.salaryInfo;
+      }
+
+      if (updates.email && updates.email !== employee.email) {
+        const conflicting = db.employees.findByEmail(updates.email.trim().toLowerCase());
+        if (conflicting && conflicting.id !== id) {
+          res.status(409).json({
+            success: false,
+            message: `Email address "${updates.email}" is already in use by another employee.`
+          });
+          return;
+        }
       }
 
       const updated = db.employees.update(id, updates);
