@@ -194,13 +194,13 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
                 bgClass = 'bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold rounded-full';
                 titleText = info.name || '';
               } else if (info.status === 'approved') {
-                bgClass = 'bg-emerald-500 text-white font-extrabold rounded-full border border-emerald-600';
+                bgClass = 'bg-[#a040a0] text-white font-extrabold rounded-full';
                 titleText = 'Approved ' + info.type + ' leave';
               } else if (info.status === 'pending') {
-                bgClass = 'bg-amber-100 text-amber-800 font-bold border border-amber-300 rounded-full animate-pulse';
+                bgClass = 'bg-[#a040a0]/20 text-[#a040a0] font-bold border border-dashed border-[#a040a0] rounded-full';
                 titleText = 'Pending Approval';
               } else if (info.status === 'rejected') {
-                bgClass = 'bg-red-500 text-white font-semibold rounded-full border border-red-600 line-through';
+                bgClass = 'text-gray-400 font-medium line-through';
                 titleText = 'Refused Leave';
               }
             }
@@ -243,29 +243,31 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
           <h2 className="font-extrabold text-gray-900 text-base tracking-tight">Time Off</h2>
         </div>
         
-        {/* Toggle subtabs */}
-        <div className="flex items-center bg-gray-100 border border-gray-200 rounded-lg p-0.5 shrink-0">
-          <button
-            onClick={() => setActiveSubTab('timeoff')}
-            className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
-              activeSubTab === 'timeoff'
-                ? 'bg-white text-gray-800 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            Time Off
-          </button>
-          <button
-            onClick={() => setActiveSubTab('allocation')}
-            className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
-              activeSubTab === 'allocation'
-                ? 'bg-white text-gray-800 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            Allocation
-          </button>
-        </div>
+        {/* Toggle subtabs (only for HR/Admin) */}
+        {isHR && (
+          <div className="flex items-center bg-gray-100 border border-gray-200 rounded-lg p-0.5 shrink-0">
+            <button
+              onClick={() => setActiveSubTab('timeoff')}
+              className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                activeSubTab === 'timeoff'
+                  ? 'bg-white text-gray-800 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Time Off
+            </button>
+            <button
+              onClick={() => setActiveSubTab('allocation')}
+              className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                activeSubTab === 'allocation'
+                  ? 'bg-white text-gray-800 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Allocation
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Availability Summary Cards & Action Bar */}
@@ -417,39 +419,42 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
           <div className="lg:col-span-3 space-y-6">
             
             {/* Legend Box */}
-            <div className="bg-slate-50 border border-gray-205 rounded-xl p-4 space-y-3.5 shadow-sm">
-              <h4 className="text-[11px] font-bold text-gray-700 uppercase tracking-wider border-b border-gray-200 pb-1.5">Legend</h4>
-              <div className="space-y-2 text-xs font-semibold text-gray-600">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-3 shadow-sm text-left">
+              <h4 className="text-xs font-bold text-gray-800 border-b border-gray-100 pb-1.5 uppercase tracking-wider font-mono">Legend</h4>
+              <div className="space-y-2 text-xs font-semibold text-gray-700">
                 <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-emerald-500 border border-emerald-600 rounded-full" />
-                  <span>Validated (Approved)</span>
+                  <span className="inline-block w-4 h-3 bg-[#a040a0]"></span>
+                  <span>Validated</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-amber-100 border border-amber-300 rounded-full animate-pulse" />
-                  <span>To Approve (Pending)</span>
+                  <span className="inline-block w-4 h-3 bg-[#a040a0]/30 border border-dashed border-[#a040a0]"></span>
+                  <span>To Approve</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-red-500 border border-red-600 rounded-full line-through" />
-                  <span>Refused (Rejected)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-indigo-50 border border-indigo-200 rounded-full" />
-                  <span>Public Holiday</span>
+                  <span className="font-bold text-gray-600 text-sm ml-0.5 mr-2">-</span>
+                  <span>Refused</span>
                 </div>
               </div>
             </div>
 
             {/* Public Holidays Box */}
-            <div className="bg-slate-50 border border-gray-250 rounded-xl p-4 space-y-3 shadow-sm">
-              <h4 className="text-[11px] font-bold text-gray-700 uppercase tracking-wider border-b border-gray-200 pb-1.5">Public Holidays (2026)</h4>
+            <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-3 shadow-sm text-left">
+              <h4 className="text-xs font-bold text-gray-800 border-b border-gray-100 pb-1.5 uppercase tracking-wider font-mono">Public Holidays</h4>
               
-              <div className="space-y-2 text-xs font-medium text-gray-650 max-h-[220px] overflow-y-auto pr-1">
-                {PUBLIC_HOLIDAYS.map((holiday, idx) => (
-                  <div key={idx} className="flex justify-between border-b border-gray-100 pb-1">
-                    <span className="font-semibold text-gray-800">{holiday.name}</span>
-                    <span className="font-mono text-[10px] text-gray-400">
-                      {new Date(holiday.dateStr).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
-                    </span>
+              <div className="space-y-2 text-xs font-medium text-gray-700 max-h-[300px] overflow-y-auto pr-1">
+                {[
+                  { date: 'Jan 14, 2026', name: 'Kite Festival', bold: false },
+                  { date: 'Jan 26, 2026', name: 'Republic Day', bold: false },
+                  { date: 'Mar 4, 2026', name: 'Dhuleti', bold: false },
+                  { date: 'Aug 15, 2026', name: 'Independence Day', bold: true },
+                  { date: 'Aug 28, 2026', name: 'Rakhi', bold: true },
+                  { date: 'Oct 2, 2026', name: 'Gandhi Jayanti', bold: true },
+                  { date: 'Nov 8, 2026', name: 'Diwali', bold: true },
+                  { date: 'Nov 10, 2026', name: 'New Year', bold: true },
+                  { date: 'Nov 11, 2026', name: 'Bhai Duj', bold: true },
+                ].map((holiday, idx) => (
+                  <div key={idx} className={holiday.bold ? 'font-bold' : ''}>
+                    {holiday.date} : {holiday.name}
                   </div>
                 ))}
               </div>
