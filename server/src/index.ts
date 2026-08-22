@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { seedInitialData } from './database.js';
 import { authenticateToken, requireRole, optionalAuth } from './middleware/auth.js';
 import { authController } from './controllers/authController.js';
@@ -10,7 +12,21 @@ import { attendanceController } from './controllers/attendanceController.js';
 import { timeoffController } from './controllers/timeoffController.js';
 import { companyController } from './controllers/companyController.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Try loading env from multiple relative paths to guarantee compatibility
 dotenv.config();
+dotenv.config({ path: path.join(process.cwd(), 'server', '.env') });
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
+dotenv.config({ path: path.join(__dirname, '..', '..', '.env') });
+
+console.log('HRMS Server Env Loaded:', {
+  PORT: process.env.PORT,
+  SMTP_HOST: process.env.SMTP_HOST,
+  SMTP_USER: process.env.SMTP_USER,
+  SMTP_PASS: process.env.SMTP_PASS ? 'PRESENT' : 'MISSING'
+});
 
 const app = express();
 const PORT = process.env.PORT || 5000;

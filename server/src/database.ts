@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import Database from 'better-sqlite3';
 import type {
   Company,
   Employee,
@@ -11,35 +12,13 @@ import type {
 } from './types.js';
 import { hashPassword } from './utils/security.js';
 
-interface DatabaseSchema {
-  companies: Company[];
-  employees: Employee[];
-  verifications: VerificationOTP[];
-  attendanceLogs: AttendanceRecord[];
-  timeOffRequests: TimeOffRequest[];
-  auditLogs: AuditLog[];
-}
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_DIR = path.resolve(__dirname, '../data');
-const DB_FILE = path.join(DATA_DIR, 'database.json');
-
-// In-memory cache for ultra-fast query and synchronous consistency
-let dbCache: DatabaseSchema = {
-  companies: [],
-  employees: [],
-  verifications: [],
-  attendanceLogs: [],
-  timeOffRequests: [],
-  auditLogs: []
-};
-
-// Lock for safe writes
-let isWriting = false;
+const DB_FILE = path.join(DATA_DIR, 'hrms.db');
 
 /**
- * Ensure data directory and database file exist
+ * Ensure data directory exists
  */
 const initFileStructure = () => {
   if (!fs.existsSync(DATA_DIR)) {
@@ -47,48 +26,236 @@ const initFileStructure = () => {
   }
 };
 
-/**
- * Save in-memory database to disk atomically
- */
-const saveToDisk = () => {
-  if (isWriting) return;
-  isWriting = true;
-  try {
-    initFileStructure();
-    const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
-    fs.writeFileSync(tempFile, JSON.stringify(dbCache, null, 2), 'utf-8');
-    fs.renameSync(tempFile, DB_FILE);
-  } catch (error) {
-    console.error('[DB] Failed to save database to disk:', error);
-  } finally {
-    isWriting = false;
-  }
+initFileStructure();
+const sqlDb = new Database(DB_FILE);
+sqlDb.pragma('foreign_keys = ON');
+
+// Initialize database schema tables if not exist
+sqlDb.exec(`
+  CREATE TABLE IF NOT EXISTS companies (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    logo TEXT,
+    prefix TEXT NOT NULL,
+    hrEmail TEXT UNIQUE NOT NULL,
+    hrPasswordHash TEXT NOT NULL,
+    phone TEXT,
+    isVerified INTEGER NOT NULL,
+    createdAt TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS employees (
+    id TEXT PRIMARY KEY,
+    companyId TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    loginId TEXT UNIQUE NOT NULL,
+    firstName TEXT NOT NULL,
+    lastName TEXT NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    phone TEXT NOT NULL,
+    yearOfJoining INTEGER NOT NULL,
+    serialNo INTEGER NOT NULL,
+    passwordHash TEXT NOT NULL,
+    isTempPassword INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    attendanceStatus TEXT NOT NULL,
+    avatar TEXT,
+    department TEXT,
+    manager TEXT,
+    location TEXT,
+    about TEXT,
+    jobLove TEXT,
+    interests TEXT,
+    skills TEXT,
+    certifications TEXT,
+    dob TEXT,
+    residingAddress TEXT,
+    nationality TEXT,
+    personalEmail TEXT,
+    gender TEXT,
+    maritalStatus TEXT,
+    bankAccount TEXT,
+    bankName TEXT,
+    ifscCode TEXT,
+    panNo TEXT,
+    uanNo TEXT,
+    empCode TEXT,
+    isEmailVerified INTEGER,
+    isPhoneVerified INTEGER,
+    isIdentityVerified INTEGER,
+    salaryInfo TEXT,
+    createdAt TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS verifications (
+    id TEXT PRIMARY KEY,
+    identifier TEXT NOT NULL,
+    otpCode TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    expiresAt TEXT NOT NULL,
+    isUsed INTEGER NOT NULL,
+    metadata TEXT,
+    createdAt TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS attendanceLogs (
+    id TEXT PRIMARY KEY,
+    companyId TEXT NOT NULL,
+    employeeId TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+    employeeName TEXT NOT NULL,
+    date TEXT NOT NULL,
+    checkIn TEXT NOT NULL,
+    checkOut TEXT,
+    workingHours TEXT,
+    createdAt TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS timeOffRequests (
+    id TEXT PRIMARY KEY,
+    companyId TEXT NOT NULL,
+    employeeId TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+    employeeName TEXT NOT NULL,
+    startDate TEXT NOT NULL,
+    endDate TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reviewedBy TEXT,
+    reviewedAt TEXT,
+    createdAt TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS auditLogs (
+    id TEXT PRIMARY KEY,
+    companyId TEXT,
+    userId TEXT,
+    userRole TEXT,
+    action TEXT NOT NULL,
+    details TEXT NOT NULL,
+    ipAddress TEXT,
+    userAgent TEXT,
+    timestamp TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_employees_login ON employees(loginId);
+  CREATE INDEX IF NOT EXISTS idx_employees_email ON employees(email);
+  CREATE INDEX IF NOT EXISTS idx_companies_hr_email ON companies(hrEmail);
+  CREATE INDEX IF NOT EXISTS idx_verifications_identifier ON verifications(identifier);
+`);
+
+// -------------------------------------------------------------
+// Database Mapping Helpers
+// -------------------------------------------------------------
+
+const toBool = (val: any) => {
+  if (val === null || val === undefined) return undefined;
+  return val === 1;
 };
 
-/**
- * Load database from disk into memory
- */
-const loadFromDisk = () => {
-  initFileStructure();
-  if (fs.existsSync(DB_FILE)) {
-    try {
-      const data = fs.readFileSync(DB_FILE, 'utf-8');
-      dbCache = JSON.parse(data);
-      return;
-    } catch (error) {
-      console.error('[DB] Error parsing database file, will seed fallback:', error);
+const fromBool = (val: any) => {
+  if (val === null || val === undefined) return null;
+  return val ? 1 : 0;
+};
+
+function cleanRecord<T extends object>(record: T, optionalFields: string[]): any {
+  const result: any = { ...record };
+  for (const field of optionalFields) {
+    if (result[field] === undefined || result[field] === null) {
+      result[field] = null;
     }
   }
-};
+  return result;
+}
+
+function mapCompanyFromDb(row: any): Company {
+  if (!row) return row;
+  return {
+    ...row,
+    isVerified: row.isVerified === 1
+  };
+}
+
+function mapCompanyToDb(c: Company): any {
+  const result: any = {
+    ...c,
+    isVerified: c.isVerified ? 1 : 0
+  };
+  if (result.phone === undefined) result.phone = null;
+  if (result.logo === undefined) result.logo = null;
+  return result;
+}
+
+function mapEmployeeFromDb(row: any): Employee {
+  if (!row) return row;
+  return {
+    ...row,
+    isTempPassword: row.isTempPassword === 1,
+    isEmailVerified: toBool(row.isEmailVerified),
+    isPhoneVerified: toBool(row.isPhoneVerified),
+    isIdentityVerified: toBool(row.isIdentityVerified),
+    skills: row.skills ? JSON.parse(row.skills) : [],
+    certifications: row.certifications ? JSON.parse(row.certifications) : [],
+    salaryInfo: row.salaryInfo ? JSON.parse(row.salaryInfo) : {
+      monthWage: 45000,
+      workingDays: 5,
+      workingHours: 40,
+      breakTime: 1
+    }
+  };
+}
+
+function mapEmployeeToDb(emp: Employee): any {
+  const result: any = {
+    ...emp,
+    isTempPassword: emp.isTempPassword ? 1 : 0,
+    isEmailVerified: fromBool(emp.isEmailVerified),
+    isPhoneVerified: fromBool(emp.isPhoneVerified),
+    isIdentityVerified: fromBool(emp.isIdentityVerified),
+    skills: emp.skills ? JSON.stringify(emp.skills) : '[]',
+    certifications: emp.certifications ? JSON.stringify(emp.certifications) : '[]',
+    salaryInfo: emp.salaryInfo ? JSON.stringify(emp.salaryInfo) : null
+  };
+
+  const allFields = [
+    'avatar', 'department', 'manager', 'location', 'about', 'jobLove', 'interests',
+    'dob', 'residingAddress', 'nationality', 'personalEmail', 'gender', 'maritalStatus',
+    'bankAccount', 'bankName', 'ifscCode', 'panNo', 'uanNo', 'empCode'
+  ];
+  for (const field of allFields) {
+    if (result[field] === undefined || result[field] === null) {
+      result[field] = null;
+    }
+  }
+  return result;
+}
+
+function mapVerificationFromDb(row: any): VerificationOTP {
+  if (!row) return row;
+  return {
+    ...row,
+    isUsed: row.isUsed === 1,
+    metadata: row.metadata ? JSON.parse(row.metadata) : undefined
+  };
+}
+
+function mapVerificationToDb(v: VerificationOTP): any {
+  const result: any = {
+    ...v,
+    isUsed: v.isUsed ? 1 : 0,
+    metadata: v.metadata ? JSON.stringify(v.metadata) : null
+  };
+  if (result.metadata === undefined) result.metadata = null;
+  return result;
+}
 
 /**
  * Seed initial hackathon demo data if empty
  */
 export const seedInitialData = async () => {
-  loadFromDisk();
-
-  if (!dbCache.companies || dbCache.companies.length === 0) {
-    console.log('[DB] Seeding initial HRMS demo data...');
+  const compCount = sqlDb.prepare('SELECT COUNT(*) as count FROM companies').get() as { count: number };
+  if (compCount.count === 0) {
+    console.log('[DB] Seeding initial HRMS demo data into SQLite...');
     const now = new Date().toISOString();
 
     const hrPasswordHash = await hashPassword('adminPassword123');
@@ -104,6 +271,8 @@ export const seedInitialData = async () => {
       createdAt: now,
       updatedAt: now
     };
+
+    db.companies.create(demoCompany);
 
     const tempPasswordHash = await hashPassword('tempPassword123');
     const userPassHash = await hashPassword('userpass123');
@@ -126,7 +295,7 @@ export const seedInitialData = async () => {
         department: 'R&D / Customization',
         manager: 'Marc Shadow',
         location: 'Gandhinagar, India',
-        about: 'Experienced technical support specialist. Passionate about solving Odoo customization challenges.',
+        about: 'Experienced technical support specialist. Passionate about Odoo customization challenges.',
         jobLove: 'I love helping clients streamline their operations and working with a collaborative development team.',
         interests: 'Playing chess, reading technology blogs, and coding open-source widgets.',
         skills: ['Odoo Framework', 'Python', 'React', 'JavaScript', 'PostgreSQL'],
@@ -256,6 +425,10 @@ export const seedInitialData = async () => {
       }
     ];
 
+    for (const emp of demoEmployees) {
+      db.employees.create(emp);
+    }
+
     const demoAttendance: AttendanceRecord[] = [
       {
         id: 'att-1',
@@ -280,6 +453,10 @@ export const seedInitialData = async () => {
         createdAt: now
       }
     ];
+
+    for (const att of demoAttendance) {
+      db.attendance.create(att);
+    }
 
     const demoTimeOff: TimeOffRequest[] = [
       {
@@ -310,28 +487,24 @@ export const seedInitialData = async () => {
       }
     ];
 
-    const demoAuditLogs: AuditLog[] = [
+    for (const to of demoTimeOff) {
+      db.timeOff.create(to);
+    }
+
+    const demoAuditLogs: Omit<AuditLog, 'id' | 'timestamp'>[] = [
       {
-        id: 'log-1',
         companyId: 'demo-company-id',
         userId: 'system',
         userRole: 'system',
         action: 'COMPANY_REGISTERED',
-        details: 'Initial company system initialized with Odoo India credentials',
-        timestamp: now
+        details: 'Initial company system initialized with Odoo India credentials'
       }
     ];
 
-    dbCache = {
-      companies: [demoCompany],
-      employees: demoEmployees,
-      verifications: [],
-      attendanceLogs: demoAttendance,
-      timeOffRequests: demoTimeOff,
-      auditLogs: demoAuditLogs
-    };
+    for (const log of demoAuditLogs) {
+      db.audit.add(log);
+    }
 
-    saveToDisk();
     console.log('[DB] Seeding completed successfully.');
   }
 };
@@ -344,185 +517,237 @@ export const db = {
   // Companies
   companies: {
     find: (predicate: (c: Company) => boolean): Company | undefined => {
-      return dbCache.companies.find(predicate);
+      return db.companies.findAll().find(predicate);
     },
     findAll: (): Company[] => {
-      return [...dbCache.companies];
+      const rows = sqlDb.prepare('SELECT * FROM companies').all();
+      return rows.map(mapCompanyFromDb);
     },
     findById: (id: string): Company | undefined => {
-      return dbCache.companies.find(c => c.id === id);
+      const row = sqlDb.prepare('SELECT * FROM companies WHERE id = ?').get(id);
+      return row ? mapCompanyFromDb(row) : undefined;
     },
     findByEmail: (email: string): Company | undefined => {
-      return dbCache.companies.find(c => c.hrEmail.toLowerCase() === email.trim().toLowerCase());
+      const row = sqlDb.prepare('SELECT * FROM companies WHERE LOWER(hrEmail) = LOWER(?)').get(email);
+      return row ? mapCompanyFromDb(row) : undefined;
     },
     create: (company: Company): Company => {
-      dbCache.companies.push(company);
-      saveToDisk();
+      const dbComp = mapCompanyToDb(company);
+      const cleaned = cleanRecord(dbComp, ['logo', 'phone']);
+      sqlDb.prepare(`
+        INSERT INTO companies (id, name, logo, prefix, hrEmail, hrPasswordHash, phone, isVerified, createdAt, updatedAt)
+        VALUES (@id, @name, @logo, @prefix, @hrEmail, @hrPasswordHash, @phone, @isVerified, @createdAt, @updatedAt)
+      `).run(cleaned);
       return company;
     },
     update: (id: string, updates: Partial<Company>): Company | null => {
-      const idx = dbCache.companies.findIndex(c => c.id === id);
-      if (idx === -1) return null;
-      dbCache.companies[idx] = {
-        ...dbCache.companies[idx],
-        ...updates,
-        updatedAt: new Date().toISOString()
-      };
-      saveToDisk();
-      return dbCache.companies[idx];
+      const current = db.companies.findById(id);
+      if (!current) return null;
+      const merged = { ...current, ...updates, updatedAt: new Date().toISOString() };
+      const dbComp = mapCompanyToDb(merged);
+      const cleaned = cleanRecord(dbComp, ['logo', 'phone']);
+      sqlDb.prepare(`
+        UPDATE companies SET
+          name = @name, logo = @logo, prefix = @prefix, hrEmail = @hrEmail,
+          hrPasswordHash = @hrPasswordHash, phone = @phone, isVerified = @isVerified,
+          updatedAt = @updatedAt
+        WHERE id = @id
+      `).run(cleaned);
+      return merged;
     }
   },
 
   // Employees
   employees: {
     find: (predicate: (e: Employee) => boolean): Employee | undefined => {
-      return dbCache.employees.find(predicate);
+      return db.employees.findAll().find(predicate);
     },
     filter: (predicate: (e: Employee) => boolean): Employee[] => {
-      return dbCache.employees.filter(predicate);
+      return db.employees.findAll().filter(predicate);
     },
     findAll: (): Employee[] => {
-      return [...dbCache.employees];
+      const rows = sqlDb.prepare('SELECT * FROM employees').all();
+      return rows.map(mapEmployeeFromDb);
     },
     findById: (id: string): Employee | undefined => {
-      return dbCache.employees.find(e => e.id === id);
+      const row = sqlDb.prepare('SELECT * FROM employees WHERE id = ?').get(id);
+      return row ? mapEmployeeFromDb(row) : undefined;
     },
     findByLoginId: (loginId: string): Employee | undefined => {
-      return dbCache.employees.find(e => e.loginId.toUpperCase() === loginId.trim().toUpperCase());
+      const row = sqlDb.prepare('SELECT * FROM employees WHERE UPPER(loginId) = UPPER(?)').get(loginId);
+      return row ? mapEmployeeFromDb(row) : undefined;
     },
     findByEmail: (email: string): Employee | undefined => {
-      return dbCache.employees.find(e => e.email.toLowerCase() === email.trim().toLowerCase());
+      const row = sqlDb.prepare('SELECT * FROM employees WHERE LOWER(email) = LOWER(?)').get(email);
+      return row ? mapEmployeeFromDb(row) : undefined;
     },
     findByCompany: (companyId: string): Employee[] => {
-      return dbCache.employees.filter(e => e.companyId === companyId);
+      const rows = sqlDb.prepare('SELECT * FROM employees WHERE companyId = ?').all(companyId);
+      return rows.map(mapEmployeeFromDb);
     },
     create: (employee: Employee): Employee => {
-      dbCache.employees.push(employee);
-      saveToDisk();
+      const dbEmp = mapEmployeeToDb(employee);
+      sqlDb.prepare(`
+        INSERT INTO employees (
+          id, companyId, loginId, firstName, lastName, email, phone, yearOfJoining, serialNo,
+          passwordHash, isTempPassword, status, attendanceStatus, avatar, department, manager,
+          location, about, jobLove, interests, skills, certifications, dob, residingAddress,
+          nationality, personalEmail, gender, maritalStatus, bankAccount, bankName, ifscCode,
+          panNo, uanNo, empCode, isEmailVerified, isPhoneVerified, isIdentityVerified, salaryInfo,
+          createdAt, updatedAt
+        ) VALUES (
+          @id, @companyId, @loginId, @firstName, @lastName, @email, @phone, @yearOfJoining, @serialNo,
+          @passwordHash, @isTempPassword, @status, @attendanceStatus, @avatar, @department, @manager,
+          @location, @about, @jobLove, @interests, @skills, @certifications, @dob, @residingAddress,
+          @nationality, @personalEmail, @gender, @maritalStatus, @bankAccount, @bankName, @ifscCode,
+          @panNo, @uanNo, @empCode, @isEmailVerified, @isPhoneVerified, @isIdentityVerified, @salaryInfo,
+          @createdAt, @updatedAt
+        )
+      `).run(dbEmp);
       return employee;
     },
     update: (id: string, updates: Partial<Employee>): Employee | null => {
-      const idx = dbCache.employees.findIndex(e => e.id === id);
-      if (idx === -1) return null;
-      dbCache.employees[idx] = {
-        ...dbCache.employees[idx],
-        ...updates,
-        updatedAt: new Date().toISOString()
-      };
-      saveToDisk();
-      return dbCache.employees[idx];
+      const current = db.employees.findById(id);
+      if (!current) return null;
+      const merged = { ...current, ...updates, updatedAt: new Date().toISOString() };
+      const dbEmp = mapEmployeeToDb(merged);
+      sqlDb.prepare(`
+        UPDATE employees SET
+          companyId = @companyId, loginId = @loginId, firstName = @firstName, lastName = @lastName,
+          email = @email, phone = @phone, yearOfJoining = @yearOfJoining, serialNo = @serialNo,
+          passwordHash = @passwordHash, isTempPassword = @isTempPassword, status = @status,
+          attendanceStatus = @attendanceStatus, avatar = @avatar, department = @department,
+          manager = @manager, location = @location, about = @about, jobLove = @jobLove,
+          interests = @interests, skills = @skills, certifications = @certifications, dob = @dob,
+          residingAddress = @residingAddress, nationality = @nationality, personalEmail = @personalEmail,
+          gender = @gender, maritalStatus = @maritalStatus, bankAccount = @bankAccount, bankName = @bankName,
+          ifscCode = @ifscCode, panNo = @panNo, uanNo = @uanNo, empCode = @empCode,
+          isEmailVerified = @isEmailVerified, isPhoneVerified = @isPhoneVerified,
+          isIdentityVerified = @isIdentityVerified, salaryInfo = @salaryInfo, updatedAt = @updatedAt
+        WHERE id = @id
+      `).run(dbEmp);
+      return merged;
     },
     delete: (id: string): boolean => {
-      const initialLen = dbCache.employees.length;
-      dbCache.employees = dbCache.employees.filter(e => e.id !== id);
-      if (dbCache.employees.length !== initialLen) {
-        saveToDisk();
-        return true;
-      }
-      return false;
+      const res = sqlDb.prepare('DELETE FROM employees WHERE id = ?').run(id);
+      return res.changes > 0;
     }
   },
 
   // Verifications & OTPs
   verifications: {
     create: (otp: VerificationOTP): VerificationOTP => {
-      dbCache.verifications.push(otp);
-      saveToDisk();
+      const dbOtp = mapVerificationToDb(otp);
+      const cleaned = cleanRecord(dbOtp, ['metadata']);
+      sqlDb.prepare(`
+        INSERT INTO verifications (id, identifier, otpCode, purpose, expiresAt, isUsed, metadata, createdAt)
+        VALUES (@id, @identifier, @otpCode, @purpose, @expiresAt, @isUsed, @metadata, @createdAt)
+      `).run(cleaned);
       return otp;
     },
     findValid: (identifier: string, code: string, purpose: string): VerificationOTP | undefined => {
       const now = new Date().toISOString();
-      return dbCache.verifications.find(
-        v =>
-          v.identifier.toLowerCase() === identifier.trim().toLowerCase() &&
-          v.otpCode === code.trim() &&
-          v.purpose === purpose &&
-          !v.isUsed &&
-          v.expiresAt > now
-      );
+      const row = sqlDb.prepare(`
+        SELECT * FROM verifications
+        WHERE LOWER(identifier) = LOWER(?) AND otpCode = ? AND purpose = ? AND isUsed = 0 AND expiresAt > ?
+      `).get(identifier, code, purpose, now);
+      return row ? mapVerificationFromDb(row) : undefined;
     },
     markUsed: (id: string): void => {
-      const item = dbCache.verifications.find(v => v.id === id);
-      if (item) {
-        item.isUsed = true;
-        saveToDisk();
-      }
+      sqlDb.prepare('UPDATE verifications SET isUsed = 1 WHERE id = ?').run(id);
     },
     cleanExpired: (): void => {
       const now = new Date().toISOString();
-      dbCache.verifications = dbCache.verifications.filter(v => v.expiresAt > now || !v.isUsed);
-      saveToDisk();
+      sqlDb.prepare('DELETE FROM verifications WHERE expiresAt <= ? OR isUsed = 1').run(now);
     }
   },
 
   // Attendance Logs
   attendance: {
     filter: (predicate: (a: AttendanceRecord) => boolean): AttendanceRecord[] => {
-      return dbCache.attendanceLogs.filter(predicate);
+      return db.attendance.findAll().filter(predicate);
     },
     findAll: (): AttendanceRecord[] => {
-      return [...dbCache.attendanceLogs];
+      const rows = sqlDb.prepare('SELECT * FROM attendanceLogs ORDER BY createdAt DESC').all();
+      return rows as AttendanceRecord[];
     },
     findByCompany: (companyId: string): AttendanceRecord[] => {
-      return dbCache.attendanceLogs.filter(a => a.companyId === companyId);
+      const rows = sqlDb.prepare('SELECT * FROM attendanceLogs WHERE companyId = ? ORDER BY createdAt DESC').all(companyId);
+      return rows as AttendanceRecord[];
     },
     findByEmployee: (employeeId: string): AttendanceRecord[] => {
-      return dbCache.attendanceLogs.filter(a => a.employeeId === employeeId);
+      const rows = sqlDb.prepare('SELECT * FROM attendanceLogs WHERE employeeId = ? ORDER BY createdAt DESC').all(employeeId);
+      return rows as AttendanceRecord[];
     },
     findTodayActive: (employeeId: string, dateStr: string): AttendanceRecord | undefined => {
-      return dbCache.attendanceLogs.find(
-        a => a.employeeId === employeeId && a.date === dateStr && !a.checkOut
-      );
+      const row = sqlDb.prepare('SELECT * FROM attendanceLogs WHERE employeeId = ? AND date = ? AND checkOut IS NULL').get(employeeId, dateStr);
+      return row as AttendanceRecord | undefined;
     },
     create: (record: AttendanceRecord): AttendanceRecord => {
-      dbCache.attendanceLogs.unshift(record);
-      saveToDisk();
+      const cleaned = cleanRecord(record, ['checkOut', 'workingHours']);
+      sqlDb.prepare(`
+        INSERT INTO attendanceLogs (id, companyId, employeeId, employeeName, date, checkIn, checkOut, workingHours, createdAt)
+        VALUES (@id, @companyId, @employeeId, @employeeName, @date, @checkIn, @checkOut, @workingHours, @createdAt)
+      `).run(cleaned);
       return record;
     },
     update: (id: string, updates: Partial<AttendanceRecord>): AttendanceRecord | null => {
-      const idx = dbCache.attendanceLogs.findIndex(a => a.id === id);
-      if (idx === -1) return null;
-      dbCache.attendanceLogs[idx] = {
-        ...dbCache.attendanceLogs[idx],
-        ...updates
-      };
-      saveToDisk();
-      return dbCache.attendanceLogs[idx];
+      const row = sqlDb.prepare('SELECT * FROM attendanceLogs WHERE id = ?').get(id);
+      if (!row) return null;
+      const merged = { ...(row as AttendanceRecord), ...updates };
+      const cleaned = cleanRecord(merged, ['checkOut', 'workingHours']);
+      sqlDb.prepare(`
+        UPDATE attendanceLogs SET
+          companyId = @companyId, employeeId = @employeeId, employeeName = @employeeName,
+          date = @date, checkIn = @checkIn, checkOut = @checkOut, workingHours = @workingHours
+        WHERE id = @id
+      `).run(cleaned);
+      return merged;
     }
   },
 
   // Time Off Requests
   timeOff: {
     filter: (predicate: (t: TimeOffRequest) => boolean): TimeOffRequest[] => {
-      return dbCache.timeOffRequests.filter(predicate);
+      return db.timeOff.findAll().filter(predicate);
     },
     findAll: (): TimeOffRequest[] => {
-      return [...dbCache.timeOffRequests];
+      const rows = sqlDb.prepare('SELECT * FROM timeOffRequests ORDER BY createdAt DESC').all();
+      return rows as TimeOffRequest[];
     },
     findByCompany: (companyId: string): TimeOffRequest[] => {
-      return dbCache.timeOffRequests.filter(t => t.companyId === companyId);
+      const rows = sqlDb.prepare('SELECT * FROM timeOffRequests WHERE companyId = ? ORDER BY createdAt DESC').all(companyId);
+      return rows as TimeOffRequest[];
     },
     findByEmployee: (employeeId: string): TimeOffRequest[] => {
-      return dbCache.timeOffRequests.filter(t => t.employeeId === employeeId);
+      const rows = sqlDb.prepare('SELECT * FROM timeOffRequests WHERE employeeId = ? ORDER BY createdAt DESC').all(employeeId);
+      return rows as TimeOffRequest[];
     },
     findById: (id: string): TimeOffRequest | undefined => {
-      return dbCache.timeOffRequests.find(t => t.id === id);
+      const row = sqlDb.prepare('SELECT * FROM timeOffRequests WHERE id = ?').get(id);
+      return (row as TimeOffRequest) || undefined;
     },
     create: (request: TimeOffRequest): TimeOffRequest => {
-      dbCache.timeOffRequests.unshift(request);
-      saveToDisk();
+      const cleaned = cleanRecord(request, ['reviewedBy', 'reviewedAt']);
+      sqlDb.prepare(`
+        INSERT INTO timeOffRequests (id, companyId, employeeId, employeeName, startDate, endDate, reason, status, reviewedBy, reviewedAt, createdAt, updatedAt)
+        VALUES (@id, @companyId, @employeeId, @employeeName, @startDate, @endDate, @reason, @status, @reviewedBy, @reviewedAt, @createdAt, @updatedAt)
+      `).run(cleaned);
       return request;
     },
     update: (id: string, updates: Partial<TimeOffRequest>): TimeOffRequest | null => {
-      const idx = dbCache.timeOffRequests.findIndex(t => t.id === id);
-      if (idx === -1) return null;
-      dbCache.timeOffRequests[idx] = {
-        ...dbCache.timeOffRequests[idx],
-        ...updates,
-        updatedAt: new Date().toISOString()
-      };
-      saveToDisk();
-      return dbCache.timeOffRequests[idx];
+      const row = sqlDb.prepare('SELECT * FROM timeOffRequests WHERE id = ?').get(id);
+      if (!row) return null;
+      const merged = { ...(row as TimeOffRequest), ...updates, updatedAt: new Date().toISOString() };
+      const cleaned = cleanRecord(merged, ['reviewedBy', 'reviewedAt']);
+      sqlDb.prepare(`
+        UPDATE timeOffRequests SET
+          companyId = @companyId, employeeId = @employeeId, employeeName = @employeeName,
+          startDate = @startDate, endDate = @endDate, reason = @reason, status = @status,
+          reviewedBy = @reviewedBy, reviewedAt = @reviewedAt, updatedAt = @updatedAt
+        WHERE id = @id
+      `).run(cleaned);
+      return merged;
     }
   },
 
@@ -534,21 +759,30 @@ export const db = {
         ...log,
         timestamp: new Date().toISOString()
       };
-      dbCache.auditLogs.unshift(fullLog);
-      // Cap audit logs at 1000 entries
-      if (dbCache.auditLogs.length > 1000) {
-        dbCache.auditLogs = dbCache.auditLogs.slice(0, 1000);
+      const cleaned = cleanRecord(fullLog, ['companyId', 'userId', 'userRole', 'ipAddress', 'userAgent']);
+      sqlDb.prepare(`
+        INSERT INTO auditLogs (id, companyId, userId, userRole, action, details, ipAddress, userAgent, timestamp)
+        VALUES (@id, @companyId, @userId, @userRole, @action, @details, @ipAddress, @userAgent, @timestamp)
+      `).run(cleaned);
+      
+      const countRes = sqlDb.prepare('SELECT COUNT(*) as count FROM auditLogs').get() as { count: number };
+      if (countRes.count > 1000) {
+        const oldestToDelete = countRes.count - 1000;
+        sqlDb.prepare(`
+          DELETE FROM auditLogs WHERE id IN (
+            SELECT id FROM auditLogs ORDER BY timestamp ASC LIMIT ?
+          )
+        `).run(oldestToDelete);
       }
-      saveToDisk();
       return fullLog;
     },
     findAll: (limit = 100): AuditLog[] => {
-      return dbCache.auditLogs.slice(0, limit);
+      const rows = sqlDb.prepare('SELECT * FROM auditLogs ORDER BY timestamp DESC LIMIT ?').all(limit);
+      return rows as AuditLog[];
     },
     findByCompany: (companyId: string, limit = 100): AuditLog[] => {
-      return dbCache.auditLogs
-        .filter(l => !l.companyId || l.companyId === companyId)
-        .slice(0, limit);
+      const rows = sqlDb.prepare('SELECT * FROM auditLogs WHERE companyId IS NULL OR companyId = ? ORDER BY timestamp DESC LIMIT ?').all(companyId, limit);
+      return rows as AuditLog[];
     }
   }
 };

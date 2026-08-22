@@ -5,6 +5,7 @@ import { authAPI } from '../api/client';
 
 interface LoginCardProps {
   onSwitchToSignup: () => void;
+  onSwitchToForgotPassword: () => void;
   onLoginSuccess: (session: { role: 'hr' | 'employee'; id: string; name: string; email?: string; loginId?: string }) => void;
   onRequirePasswordChange: (employee: Employee) => void;
   employees: Employee[];
@@ -13,6 +14,7 @@ interface LoginCardProps {
 
 export const LoginCard: React.FC<LoginCardProps> = ({
   onSwitchToSignup,
+  onSwitchToForgotPassword,
   onLoginSuccess,
   onRequirePasswordChange,
   employees,
@@ -185,6 +187,13 @@ export const LoginCard: React.FC<LoginCardProps> = ({
             <label className="text-sm font-semibold text-gray-700" htmlFor="password">
               Password
             </label>
+            <button
+              type="button"
+              onClick={onSwitchToForgotPassword}
+              className="text-xs font-semibold text-[#604058] hover:underline focus:outline-none"
+            >
+              Forgot Password?
+            </button>
           </div>
           
           {/* Password Input Container */}

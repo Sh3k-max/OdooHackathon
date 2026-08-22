@@ -9,6 +9,7 @@ interface EmployeeDetailModalProps {
   isOwnProfile: boolean;
   onClose: () => void;
   onUpdateEmployee?: (updated: Employee) => void;
+  onDeleteEmployee?: (id: string) => void;
 }
 
 export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
@@ -17,6 +18,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
   isOwnProfile,
   onClose,
   onUpdateEmployee,
+  onDeleteEmployee,
 }) => {
   const [activeTab, setActiveTab] = useState<'resume' | 'private' | 'salary' | 'security' | 'documents'>('resume');
   const [successMsg, setSuccessMsg] = useState('');
@@ -306,6 +308,14 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
       setNewPassword('');
       setConfirmPassword('');
       setTimeout(() => setSuccessMsg(''), 2500);
+    }
+  };
+
+  const handleDeleteEmployee = () => {
+    if (window.confirm(`Are you sure you want to permanently delete employee ${employee.firstName} ${employee.lastName}?`)) {
+      if (onDeleteEmployee) {
+        onDeleteEmployee(employee.id);
+      }
     }
   };
 
@@ -1279,6 +1289,15 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
 
         {/* Footer */}
         <div className="p-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3 shrink-0">
+          {onDeleteEmployee && viewerRole === 'hr' && !isOwnProfile && (
+            <button
+              type="button"
+              onClick={handleDeleteEmployee}
+              className="mr-auto px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-colors focus:outline-none uppercase"
+            >
+              Delete Employee
+            </button>
+          )}
           <button
             onClick={onClose}
             className="px-4 py-2 border border-gray-200 text-gray-700 hover:bg-gray-100 text-xs font-bold rounded-lg transition-colors focus:outline-none"

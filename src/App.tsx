@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { LoginCard } from './components/LoginCard';
 import { SignupCard } from './components/SignupCard';
 import { ResetPasswordCard } from './components/ResetPasswordCard';
+import { ForgotPasswordCard } from './components/ForgotPasswordCard';
 import { Dashboard } from './components/Dashboard';
 import type { Company, Employee } from './types';
 import {
@@ -14,7 +15,7 @@ import {
 import { authAPI, employeeAPI, companyAPI } from './api/client';
 
 function App() {
-  const [view, setView] = useState<'login' | 'signup' | 'hr-portal' | 'employee-portal' | 'reset-password'>('login');
+  const [view, setView] = useState<'login' | 'signup' | 'hr-portal' | 'employee-portal' | 'reset-password' | 'forgot-password'>('login');
   
   // Data States
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -99,6 +100,18 @@ function App() {
     saveEmployees(updated);
   };
 
+  const handleDeleteEmployee = async (employeeId: string) => {
+    try {
+      await employeeAPI.delete(employeeId);
+    } catch (err) {
+      console.warn('[App.handleDeleteEmployee] API delete fallback:', err);
+    }
+
+    const updated = employees.filter(emp => emp.id !== employeeId);
+    setEmployees(updated);
+    saveEmployees(updated);
+  };
+
   const handlePasswordChangeSuccess = (updatedEmployee: Employee) => {
     const updated = employees.map(emp => 
       emp.id === updatedEmployee.id ? updatedEmployee : emp
@@ -144,6 +157,7 @@ function App() {
           employees={employees}
           onAddEmployee={handleAddEmployee}
           onUpdateEmployee={handleUpdateEmployee}
+          onDeleteEmployee={handleDeleteEmployee}
           onLogOut={handleLogOut}
         />
       ) : (
@@ -152,6 +166,7 @@ function App() {
             {view === 'login' && (
               <LoginCard
                 onSwitchToSignup={() => setView('signup')}
+                onSwitchToForgotPassword={() => setView('forgot-password')}
                 onLoginSuccess={(userSession) => {
                   setSession(userSession);
                   setView(userSession.role === 'hr' ? 'hr-portal' : 'employee-portal');
@@ -179,6 +194,15 @@ function App() {
                 onPasswordChangeSuccess={handlePasswordChangeSuccess}
                 onCancel={() => {
                   setEmployeeToReset(null);
+                  setView('login');
+                }}
+              />
+            )}
+
+            {view === 'forgot-password' && (
+              <ForgotPasswordCard
+                onCancel={() => setView('login')}
+                onSuccess={() => {
                   setView('login');
                 }}
               />

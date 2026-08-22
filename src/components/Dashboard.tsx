@@ -16,6 +16,7 @@ interface DashboardProps {
   employees: Employee[];
   onAddEmployee: (employee: Employee) => void;
   onUpdateEmployee: (employee: Employee) => void;
+  onDeleteEmployee: (id: string) => void;
   onLogOut: () => void;
 }
 
@@ -25,6 +26,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   employees,
   onAddEmployee,
   onUpdateEmployee,
+  onDeleteEmployee,
   onLogOut,
 }) => {
   // Find current logged-in employee record for Profile view
@@ -175,29 +177,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
       }
     } else {
       // Check Out
-      if (currentRecordId) {
-        const checkInRecord = logs.find(log => log.id === currentRecordId);
-
-        const updatedLogs = logs.map((log) => {
-          if (log.id === currentRecordId) {
-            // Calculate hours worked
-            let workingHours = '0h 0m';
-            if (checkInRecord) {
-              const start = new Date(`${log.date} ${log.checkIn}`);
-              const end = new Date(`${dateStr} ${timeStr}`);
-              const diffMs = end.getTime() - start.getTime();
-              const diffHrs = Math.floor(diffMs / 3600000);
-              const diffMins = Math.floor((diffMs % 3600000) / 60000);
-              workingHours = `${diffHrs}h ${diffMins}m`;
-            }
-
-            return {
-              ...log,
-              checkOut: timeStr,
-              workingHours: workingHours,
-            };
-          }
-          return log;
+      try {
+        const res = await attendanceAPI.checkOut({
+          employeeId: currentSession.id,
+          employeeName: currentSession.name,
+          companyId: activeCompany.id,
         });
 
         if (res.record) {
@@ -552,6 +536,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
           isOwnProfile={selectedEmployee.id === currentSession.id || selectedEmployee.loginId === currentSession.id}
           onClose={() => setSelectedEmployee(null)}
           onUpdateEmployee={onUpdateEmployee}
+          onDeleteEmployee={(id) => {
+            onDeleteEmployee(id);
+            setSelectedEmployee(null);
+          }}
         />
       )}
 
@@ -570,6 +558,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {showAuditLogsModal && (
         <AuditLogsModal
           onClose={() => setShowAuditLogsModal(false)}
+        />
+      )}
+
+      {/* Modal: New Employee Onboarding */}
+      {showNewModal && (
+        <NewEmployeeModal
+          company={activeCompany as Company}
+          employees={employees}
+          onClose={() => setShowNewModal(false)}
+          onAddEmployee={onAddEmployee}
         />
       )}
 

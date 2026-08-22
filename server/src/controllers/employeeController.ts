@@ -8,6 +8,7 @@ import {
 } from '../utils/security.js';
 import { getClientIp } from '../middleware/auth.js';
 import type { Employee } from '../types.js';
+import { sendOnboardingEmail } from '../utils/mailer.js';
 
 export const employeeController = {
   /**
@@ -192,6 +193,19 @@ export const employeeController = {
       };
 
       db.employees.create(newEmployee);
+
+      // Async email dispatch - send credentials to the personal email
+      const targetPersonalEmail = newEmployee.personalEmail || newEmployee.email;
+      sendOnboardingEmail(
+        targetPersonalEmail,
+        generatedLoginId,
+        employeeEmail,
+        tempPassword,
+        newEmployee.firstName,
+        company.name
+      ).catch(err => {
+        console.error('Failed to trigger async onboarding email:', err);
+      });
 
       // Audit Log
       db.audit.add({

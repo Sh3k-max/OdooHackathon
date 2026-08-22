@@ -12,8 +12,10 @@ dist
 dist-ssr
 *.local
 .env
-server/dist
+server/.env
+server/data/*.db
 server/data/*.tmp*
+server/dist
 
 # Editor directories and files
 .vscode/*
