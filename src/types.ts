@@ -50,6 +50,21 @@ export interface Employee {
     workingHours: number;
     breakTime: number;
   };
+  documents?: Array<{
+    id: string;
+    name: string;
+    fileUrl: string; // base64
+    uploadedAt: string;
+  }>;
+  issuedPayslips?: Array<{
+    id: string;
+    month: number; // 0-indexed
+    year: number;
+    baseSalary: number;
+    netPaidDays: number;
+    finalPayout: number;
+    issuedAt: string;
+  }>;
 }
 
 export interface AttendanceRecord {
@@ -72,4 +87,5 @@ export interface TimeOffRequest {
   status: 'pending' | 'approved' | 'rejected';
   type?: 'paid' | 'sick' | 'unpaid';
   attachment?: string; // base64 sick leave certificate
+  adminComment?: string;
 }

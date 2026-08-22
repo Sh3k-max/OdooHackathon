@@ -157,14 +157,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
-  const handleApproveTimeOffRequest = (id: string, status: 'approved' | 'rejected') => {
+  const handleApproveTimeOffRequest = (id: string, status: 'approved' | 'rejected', adminComment?: string) => {
     const updated = timeOffRequests.map((req) => {
       if (req.id === id) {
         // Update employee presence status
         if (status === 'approved') {
           updateEmployeeStatus(req.employeeId, 'leave');
         }
-        return { ...req, status };
+        return { ...req, status, adminComment };
       }
       return req;
     });

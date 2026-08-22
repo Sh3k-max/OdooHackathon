@@ -23,6 +23,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   // Admin states
   const [filterDate, setFilterDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [attendanceViewMode, setAttendanceViewMode] = useState<'day' | 'week'>('day');
 
   // Employee states
   const [filterYear, setFilterYear] = useState<number>(new Date().getFullYear());
@@ -64,6 +65,30 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     return `${d.getDate()}, ${monthName} ${d.getFullYear()}`;
   };
 
+  // Helper to get week number of the year
+  const getWeekNumber = (dateStr: string): number => {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return 1;
+    const startOfYear = new Date(d.getFullYear(), 0, 1);
+    const pastDaysOfYear = (d.getTime() - startOfYear.getTime()) / 86400000;
+    return Math.ceil((pastDaysOfYear + startOfYear.getDay() + 1) / 7);
+  };
+
+  // Get 7 dates representing the week of the selected date (Mon to Sun)
+  const getWeekDays = (dateStr: string): Date[] => {
+    const current = new Date(dateStr);
+    const day = current.getDay();
+    const diff = current.getDate() - day + (day === 0 ? -6 : 1); // Adjust to start on Monday
+    const monday = new Date(current.setDate(diff));
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const next = new Date(monday);
+      next.setDate(monday.getDate() + i);
+      days.push(next);
+    }
+    return days;
+  };
+
   // Helper calculating worked & extra hours minus Break Time
   const calculateTimes = (log: AttendanceRecord, emp: Employee) => {
     if (!log.checkOut) {
@@ -101,6 +126,62 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     }
   };
 
+  // Helper to determine status and colors for table logs
+  const getLogStatus = (log: AttendanceRecord | undefined, emp: Employee, hasApprovedLeave: boolean) => {
+    if (!log) {
+      return hasApprovedLeave 
+        ? { label: 'Leave', color: 'text-blue-600 bg-blue-50/50 border border-blue-200 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase select-none' } 
+        : { label: 'Absent', color: 'text-red-500 bg-red-50/50 border border-red-200 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase select-none' };
+    }
+    if (!log.checkOut) {
+      return { label: 'Active', color: 'text-emerald-600 bg-emerald-50/50 border border-emerald-200 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase select-none animate-pulse' };
+    }
+    try {
+      const start = new Date(`${log.date} ${log.checkIn}`);
+      const end = new Date(`${log.date} ${log.checkOut}`);
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+        return { label: 'Present', color: 'text-emerald-700 bg-emerald-50 border border-emerald-250 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase select-none' };
+      }
+      const diffMs = end.getTime() - start.getTime();
+      const elapsedMins = Math.floor(diffMs / 60000);
+      const breakMins = (emp.salaryInfo?.breakTime || 1) * 60;
+      const netMins = Math.max(0, elapsedMins - breakMins);
+      
+      // If worked less than 5 hours (300 mins), flag as Half-day status
+      if (netMins > 0 && netMins < 300) {
+        return { label: 'Half-day', color: 'text-amber-700 bg-amber-50/50 border border-amber-250 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase select-none' };
+      }
+      return { label: 'Present', color: 'text-emerald-700 bg-emerald-50 border border-emerald-250 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase select-none' };
+    } catch {
+      return { label: 'Present', color: 'text-emerald-700 bg-emerald-50 border border-emerald-250 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase select-none' };
+    }
+  };
+
+  // Helper calculating net present days score (counting 0.5 for Half-days)
+  const getNetPresentDaysScore = (logsList: AttendanceRecord[], emp: Employee) => {
+    let score = 0;
+    logsList.forEach(log => {
+      if (log.checkOut) {
+        try {
+          const start = new Date(`${log.date} ${log.checkIn}`);
+          const end = new Date(`${log.date} ${log.checkOut}`);
+          if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
+            const diffMs = end.getTime() - start.getTime();
+            const elapsedMins = Math.floor(diffMs / 60000);
+            const breakMins = (emp.salaryInfo?.breakTime || 1) * 60;
+            const netMins = Math.max(0, elapsedMins - breakMins);
+            if (netMins > 0 && netMins < 300) {
+              score += 0.5; // Half-day counts as half a day
+              return;
+            }
+          }
+        } catch {}
+      }
+      score += 1; // Standard full present day
+    });
+    return score;
+  };
+
   // ---------------------------------
   // ADMIN VIEW CALCULATIONS
   // ---------------------------------
@@ -111,19 +192,19 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   // ---------------------------------
   // EMPLOYEE VIEW CALCULATIONS
   // ---------------------------------
-  // 1. Get calendar days for selected month
+  const currentEmployee = employees.find(emp => emp.id === currentSessionId || emp.loginId === currentSessionId) || employees[0];
   const calendarDays = getCalendarDaysInMonth(filterYear, filterMonth);
 
-  // 2. Count present days in selected month
   const employeeLogsForMonth = logs.filter(log => {
     const logDate = new Date(log.date);
     return log.employeeId === currentSessionId &&
       logDate.getFullYear() === filterYear &&
       logDate.getMonth() === filterMonth;
   });
-  const daysPresentCount = employeeLogsForMonth.length;
+  
+  // Use dynamic score counter
+  const daysPresentCount = getNetPresentDaysScore(employeeLogsForMonth, currentEmployee);
 
-  // 3. Count approved leaves falling in selected month
   const approvedLeaves = timeOffRequests.filter(req => {
     if (req.employeeId !== currentSessionId || req.status !== 'approved') return false;
     const start = new Date(req.startDate);
@@ -148,10 +229,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     }
   });
 
-  // 4. Business days count
   const totalWorkingDaysCount = getBusinessDaysInMonth(filterYear, filterMonth);
-
-  const currentEmployee = employees.find(emp => emp.id === currentSessionId || emp.loginId === currentSessionId) || employees[0];
 
   return (
     <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-6 space-y-6 text-left">
@@ -183,19 +261,31 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         <div className="space-y-4 animate-fadeIn">
           
           {/* Filters Toolbar */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1 shadow-sm">
+          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1 shadow-sm shrink-0">
               <button
-                onClick={() => changeDate(-1)}
+                onClick={() => {
+                  if (attendanceViewMode === 'day') {
+                    changeDate(-1);
+                  } else {
+                    changeDate(-7);
+                  }
+                }}
                 className="w-7 h-7 flex items-center justify-center bg-[#604058]/5 hover:bg-[#604058]/10 text-[#604058] border border-[#604058]/10 rounded transition-colors"
-                title="Previous Day"
+                title={attendanceViewMode === 'day' ? 'Previous Day' : 'Previous Week'}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
-                onClick={() => changeDate(1)}
+                onClick={() => {
+                  if (attendanceViewMode === 'day') {
+                    changeDate(1);
+                  } else {
+                    changeDate(7);
+                  }
+                }}
                 className="w-7 h-7 flex items-center justify-center bg-[#604058]/5 hover:bg-[#604058]/10 text-[#604058] border border-[#604058]/10 rounded transition-colors"
-                title="Next Day"
+                title={attendanceViewMode === 'day' ? 'Next Day' : 'Next Week'}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -209,76 +299,182 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
               <div className="border-l border-gray-300 h-4 mx-1" />
 
-              <div className="bg-white border border-gray-200 rounded px-2.5 py-0.5 text-xs font-bold text-gray-700 select-none shadow-sm">
-                {getActiveDayName(filterDate)}
+              <div className="bg-white border border-gray-200 rounded px-2.5 py-0.5 text-xs font-bold text-gray-700 select-none shadow-sm font-mono">
+                {attendanceViewMode === 'day' ? getActiveDayName(filterDate) : `Week ${getWeekNumber(filterDate)}`}
               </div>
+            </div>
+
+            {/* Day / Week switch toggle */}
+            <div className="flex items-center bg-gray-100 border border-gray-200 rounded-lg p-0.5 shrink-0">
+              <button
+                onClick={() => setAttendanceViewMode('day')}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                  attendanceViewMode === 'day'
+                    ? 'bg-white text-gray-800 shadow-sm'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                Day
+              </button>
+              <button
+                onClick={() => setAttendanceViewMode('week')}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                  attendanceViewMode === 'week'
+                    ? 'bg-white text-gray-800 shadow-sm'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                Week
+              </button>
             </div>
           </div>
 
-          {/* Grid/Table List */}
-          <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-            <table className="w-full text-xs text-left border-collapse border border-gray-200">
-              <thead className="bg-slate-50 text-gray-500 font-bold border-b border-gray-200">
-                {/* Active Centered Date Subheader */}
-                <tr>
-                  <th colSpan={5} className="px-4 py-2.5 text-center text-xs font-bold text-gray-700 border-r border-b border-gray-200 font-mono">
-                    {formatAdminDate(filterDate)}
-                  </th>
-                </tr>
-                <tr>
-                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Emp</th>
-                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check In</th>
-                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check Out</th>
-                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Work Hours</th>
-                  <th className="px-4 py-2.5 border-b border-gray-200 bg-slate-50">Extra hours</th>
-                </tr>
-              </thead>
-              <tbody className="font-semibold bg-white">
-                {filteredEmployees.length === 0 ? (
+          {attendanceViewMode === 'day' ? (
+            /* A. DAILY SPREADSHEET TABLE GRID */
+            <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+              <table className="w-full text-xs text-left border-collapse border border-gray-200">
+                <thead className="bg-slate-50 text-gray-500 font-bold border-b border-gray-200">
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-gray-400 font-medium border-b border-gray-200 bg-white">
-                      No employees match your search query.
-                    </td>
+                    <th colSpan={5} className="px-4 py-2.5 text-center text-xs font-bold text-gray-700 border-r border-b border-gray-200 font-mono">
+                      {formatAdminDate(filterDate)}
+                    </th>
                   </tr>
-                ) : (
-                  filteredEmployees.map((emp) => {
-                    const dayLog = logs.find(log => log.employeeId === emp.id && log.date === filterDate);
-                    const times = dayLog ? calculateTimes(dayLog, emp) : { workStr: '--', extraStr: '--' };
+                  <tr>
+                    <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Emp</th>
+                    <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check In</th>
+                    <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check Out</th>
+                    <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Work Hours</th>
+                    <th className="px-4 py-2.5 border-b border-gray-200 bg-slate-50">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="font-semibold bg-white">
+                  {filteredEmployees.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-gray-400 font-medium border-b border-gray-200 bg-white">
+                        No employees match search.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredEmployees.map((emp) => {
+                      const dayLog = logs.find(log => log.employeeId === emp.id && log.date === filterDate);
+                      const times = dayLog ? calculateTimes(dayLog, emp) : { workStr: '--', extraStr: '--' };
 
-                    return (
-                      <tr key={emp.id} className="hover:bg-slate-50/50 bg-white transition-colors">
-                        <td className="px-4 py-3 border-r border-b border-gray-200 flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-[#604058]/10 text-[#604058] flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0">
-                            {emp.avatar ? (
-                              <img src={emp.avatar} alt="Profile" className="w-full h-full object-cover" />
-                            ) : (
-                              <span>{emp.firstName.substring(0, 1) + emp.lastName.substring(0, 1)}</span>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-gray-900 text-[12px] truncate">{emp.firstName} {emp.lastName}</div>
-                            <div className="text-[10px] text-gray-450 font-mono leading-none">{emp.loginId}</div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 border-r border-b border-gray-200 text-gray-750 font-mono">
-                          {dayLog ? dayLog.checkIn.replace(/ AM| PM/g, '').substring(0, 5) : <span className="text-gray-400 font-sans font-medium">--</span>}
-                        </td>
-                        <td className="px-4 py-3.5 border-r border-b border-gray-200 text-gray-750 font-mono">
-                          {dayLog ? (dayLog.checkOut ? dayLog.checkOut.replace(/ AM| PM/g, '').substring(0, 5) : <span className="text-emerald-600 font-sans font-bold">Active</span>) : '--'}
-                        </td>
-                        <td className="px-4 py-3.5 border-r border-b border-gray-200 text-gray-900 font-mono font-bold">
-                          {times.workStr}
-                        </td>
-                        <td className="px-4 py-3.5 border-b border-gray-200 font-mono text-gray-800 font-bold">
-                          {times.extraStr}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                      const hasApprovedLeave = timeOffRequests.some(req => {
+                        if (req.employeeId !== emp.id || req.status !== 'approved') return false;
+                        const s = new Date(req.startDate);
+                        const e = new Date(req.endDate);
+                        const activeD = new Date(filterDate);
+                        return activeD >= s && activeD <= e;
+                      });
+                      const status = getLogStatus(dayLog, emp, hasApprovedLeave);
+
+                      return (
+                        <tr key={emp.id} className="hover:bg-slate-50/50 bg-white transition-colors">
+                          <td className="px-4 py-3 border-r border-b border-gray-200 flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-[#604058]/10 text-[#604058] flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0">
+                              {emp.avatar ? (
+                                <img src={emp.avatar} alt="Profile" className="w-full h-full object-cover" />
+                              ) : (
+                                <span>{emp.firstName.substring(0, 1) + emp.lastName.substring(0, 1)}</span>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-gray-900 text-[12px] truncate">{emp.firstName} {emp.lastName}</div>
+                              <div className="text-[10px] text-gray-450 font-mono leading-none">{emp.loginId}</div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 border-r border-b border-gray-200 text-gray-750 font-mono">
+                            {dayLog ? dayLog.checkIn.replace(/ AM| PM/g, '').substring(0, 5) : <span className="text-gray-400 font-sans font-medium">--</span>}
+                          </td>
+                          <td className="px-4 py-3.5 border-r border-b border-gray-200 text-gray-750 font-mono">
+                            {dayLog ? (dayLog.checkOut ? dayLog.checkOut.replace(/ AM| PM/g, '').substring(0, 5) : <span className="text-emerald-600 font-sans font-bold">Active</span>) : '--'}
+                          </td>
+                          <td className="px-4 py-3.5 border-r border-b border-gray-200 text-gray-900 font-mono font-bold">
+                            {times.workStr}
+                          </td>
+                          <td className="px-4 py-3.5 border-b border-gray-200 text-center">
+                            <span className={status.color}>{status.label}</span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            /* B. WEEKLY SPREADSHEET TIMELINE GRID */
+            <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm overflow-x-auto">
+              <table className="w-full text-xs text-left border-collapse border border-gray-200 min-w-[800px]">
+                <thead className="bg-slate-50 text-gray-500 font-bold border-b border-gray-200">
+                  <tr>
+                    <th colSpan={8} className="px-4 py-2.5 text-center text-xs font-bold text-gray-750 border-r border-b border-gray-200 font-mono bg-slate-50">
+                      Timeline: {getWeekDays(filterDate)[0].toLocaleDateString('en-GB')} to {getWeekDays(filterDate)[6].toLocaleDateString('en-GB')}
+                    </th>
+                  </tr>
+                  <tr>
+                    <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Employee</th>
+                    {getWeekDays(filterDate).map((dayDate, idx) => (
+                      <th key={idx} className="px-3 py-2.5 border-r border-b border-gray-200 bg-slate-50 text-center font-mono">
+                        {dayDate.toLocaleDateString('en-US', { weekday: 'short' })}<br/>
+                        <span className="text-[10px] text-gray-400 font-normal">{dayDate.getDate()}</span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="font-semibold bg-white">
+                  {filteredEmployees.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="p-8 text-center text-gray-400 font-medium bg-white">
+                        No employees match search query.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredEmployees.map((emp) => {
+                      const weekDays = getWeekDays(filterDate);
+
+                      return (
+                        <tr key={emp.id} className="hover:bg-slate-50/50 bg-white transition-colors">
+                          <td className="px-4 py-3 border-r border-b border-gray-200 flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-[#604058]/10 text-[#604058] flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0">
+                              {emp.avatar ? (
+                                <img src={emp.avatar} alt="Profile" className="w-full h-full object-cover" />
+                              ) : (
+                                <span>{emp.firstName.substring(0, 1) + emp.lastName.substring(0, 1)}</span>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-gray-900 text-[12px] truncate">{emp.firstName} {emp.lastName}</div>
+                              <div className="text-[10px] text-gray-450 font-mono leading-none">{emp.loginId}</div>
+                            </div>
+                          </td>
+                          {weekDays.map((dayDate, idx) => {
+                            const localDateStr = dayDate.toLocaleDateString('en-CA');
+                            const dayLog = logs.find(log => log.employeeId === emp.id && log.date === localDateStr);
+                            
+                            const hasApprovedLeave = timeOffRequests.some(req => {
+                              if (req.employeeId !== emp.id || req.status !== 'approved') return false;
+                              const s = new Date(req.startDate);
+                              const e = new Date(req.endDate);
+                              return dayDate >= s && dayDate <= e;
+                            });
+
+                            const status = getLogStatus(dayLog, emp, hasApprovedLeave);
+
+                            return (
+                              <td key={idx} className="px-3 py-3.5 border-r border-b border-gray-200 text-center font-mono align-middle">
+                                <span className={status.color}>{status.label}</span>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
 
         </div>
       )}
@@ -365,7 +561,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check In</th>
                   <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check Out</th>
                   <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Work Hours</th>
-                  <th className="px-4 py-2.5 border-b border-gray-200 bg-slate-50">Extra hours</th>
+                  <th className="px-4 py-2.5 border-b border-gray-200 bg-slate-50">Status</th>
                 </tr>
               </thead>
               <tbody className="font-semibold bg-white">
@@ -384,6 +580,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     return dateObj >= s && dateObj <= e;
                   });
 
+                  const status = getLogStatus(dayLog, currentEmployee, hasApprovedLeave);
+
                   return (
                     <tr 
                       key={idx} 
@@ -394,10 +592,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       <td className="px-4 py-3 border-r border-b border-gray-200 font-mono">
                         {dateObj.toLocaleDateString('en-GB')}
                         {isWeekend && <span className="text-[9px] text-gray-400 font-bold uppercase ml-2 bg-gray-100 border border-gray-200 px-1 rounded">Weekend</span>}
-                        {hasApprovedLeave && !isWeekend && <span className="text-[9px] text-blue-600 font-bold uppercase ml-2 bg-blue-50 border border-blue-100 px-1 rounded">Paid Leave</span>}
                       </td>
                       <td className="px-4 py-3 border-r border-b border-gray-200 font-mono text-gray-750">
-                        {dayLog ? dayLog.checkIn.replace(/ AM| PM/g, '').substring(0, 5) : isWeekend ? '--' : hasApprovedLeave ? '--' : <span className="text-red-400 font-sans font-medium">Absent</span>}
+                        {dayLog ? dayLog.checkIn.replace(/ AM| PM/g, '').substring(0, 5) : isWeekend ? '--' : '--'}
                       </td>
                       <td className="px-4 py-3 border-r border-b border-gray-200 font-mono text-gray-750">
                         {dayLog ? (dayLog.checkOut ? dayLog.checkOut.replace(/ AM| PM/g, '').substring(0, 5) : <span className="text-emerald-600 font-sans font-bold">Active</span>) : '--'}
@@ -405,8 +602,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                       <td className="px-4 py-3 border-r border-b border-gray-200 font-mono font-bold text-gray-900">
                         {times.workStr}
                       </td>
-                      <td className="px-4 py-3 border-b border-gray-200 font-mono font-bold text-gray-800">
-                        {times.extraStr}
+                      <td className="px-4 py-3 border-b border-gray-200 text-center">
+                        {isWeekend ? <span className="text-gray-400">--</span> : <span className={status.color}>{status.label}</span>}
                       </td>
                     </tr>
                   );

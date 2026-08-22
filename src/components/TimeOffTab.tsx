@@ -7,7 +7,7 @@ interface TimeOffTabProps {
   employees: Employee[];
   currentEmployee: { role: 'hr' | 'employee'; id: string; name: string };
   onApplyTimeOff: (request: TimeOffRequest) => void;
-  onApproveRequest?: (id: string, status: 'approved' | 'rejected') => void;
+  onApproveRequest?: (id: string, status: 'approved' | 'rejected', adminComment?: string) => void;
 }
 
 // 2026 Public Holidays List
@@ -40,6 +40,12 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
   // Sub-tabs: 'timeoff' (Time Off) vs 'allocation' (Allocation)
   const [activeSubTab, setActiveSubTab] = useState<'timeoff' | 'allocation'>('timeoff');
   
+  // Comment modal states
+  const [showCommentModal, setShowCommentModal] = useState(false);
+  const [commentRequestId, setCommentRequestId] = useState<string | null>(null);
+  const [commentAction, setCommentAction] = useState<'approved' | 'rejected'>('approved');
+  const [adminComment, setAdminComment] = useState('');
+
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -364,6 +370,11 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
                       </td>
                       <td className="px-4 py-3 border-r border-b border-gray-200 text-gray-500 font-normal">
                         <div className="max-w-[150px] truncate" title={req.reason}>{req.reason}</div>
+                        {req.adminComment && (
+                          <div className="text-[10px] text-amber-700 font-bold block mt-1 leading-normal">
+                            Remarks: {req.adminComment}
+                          </div>
+                        )}
                         {req.attachment && (
                           <a 
                             href={req.attachment} 
@@ -388,14 +399,24 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
                         {req.status === 'pending' && onApproveRequest && (
                           <div className="flex gap-1.5 shrink-0">
                             <button
-                              onClick={() => onApproveRequest(req.id, 'approved')}
+                              onClick={() => {
+                                setCommentRequestId(req.id);
+                                setCommentAction('approved');
+                                setAdminComment('');
+                                setShowCommentModal(true);
+                              }}
                               className="p-1 bg-emerald-500 hover:bg-emerald-600 text-white rounded transition-colors shadow-sm"
                               title="Approve leave"
                             >
                               <Check className="w-3.5 h-3.5" />
                             </button>
                             <button
-                              onClick={() => onApproveRequest(req.id, 'rejected')}
+                              onClick={() => {
+                                setCommentRequestId(req.id);
+                                setCommentAction('rejected');
+                                setAdminComment('');
+                                setShowCommentModal(true);
+                              }}
                               className="p-1 bg-red-500 hover:bg-red-650 text-white rounded transition-colors shadow-sm"
                               title="Reject / Refuse leave"
                             >
@@ -669,6 +690,59 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
             </div>
 
           </form>
+        </div>
+      )}
+      {showCommentModal && (
+        <div className="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden border border-gray-105 animate-scaleIn text-left">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+              <h4 className="font-bold text-gray-800 text-sm">Add Remarks / Comments</h4>
+              <button
+                type="button"
+                onClick={() => setShowCommentModal(false)}
+                className="text-gray-400 hover:text-gray-650 p-1 rounded-lg focus:outline-none"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4 text-xs font-semibold text-gray-650">
+              <div>
+                <label className="block text-[10px] font-bold text-gray-450 uppercase tracking-wider mb-1">
+                  Reason / Remarks (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] bg-white text-gray-800 resize-none"
+                  placeholder="Enter remarks for approval or rejection"
+                  value={adminComment}
+                  onChange={(e) => setAdminComment(e.target.value)}
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCommentModal(false)}
+                  className="px-3 py-1.5 border border-gray-200 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors focus:outline-none"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (commentRequestId && onApproveRequest) {
+                      onApproveRequest(commentRequestId, commentAction, adminComment);
+                    }
+                    setShowCommentModal(false);
+                  }}
+                  className={`px-3 py-1.5 text-white rounded-lg transition-colors focus:outline-none ${
+                    commentAction === 'approved' ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-red-500 hover:bg-red-600'
+                  }`}
+                >
+                  Confirm {commentAction === 'approved' ? 'Approval' : 'Rejection'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

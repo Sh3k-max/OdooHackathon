@@ -18,9 +18,11 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
   onClose,
   onUpdateEmployee,
 }) => {
-  const [activeTab, setActiveTab] = useState<'resume' | 'private' | 'salary' | 'security'>('resume');
+  const [activeTab, setActiveTab] = useState<'resume' | 'private' | 'salary' | 'security' | 'documents'>('resume');
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [documents, setDocuments] = useState<Array<{ id: string; name: string; fileUrl: string; uploadedAt: string }>>(employee.documents || []);
+  const [issuedPayslips, setIssuedPayslips] = useState<Array<{ id: string; month: number; year: number; baseSalary: number; netPaidDays: number; finalPayout: number; issuedAt: string }>>(employee.issuedPayslips || []);
 
   // Profile Avatar Data URL state
   const [avatar, setAvatar] = useState(employee.avatar || '');
@@ -207,11 +209,66 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
         workingDays,
         workingHours,
         breakTime,
-      }
+      },
+      documents,
+      issuedPayslips,
     };
 
     onUpdateEmployee(updatedEmployee);
     setSuccessMsg('Profile changes saved successfully!');
+    setTimeout(() => {
+      setSuccessMsg('');
+    }, 2000);
+  };
+
+  const handleIssuePayslip = () => {
+    const newPayslip = {
+      id: 'slip_' + Date.now(),
+      month: currMonth,
+      year: currYear,
+      baseSalary: monthWage,
+      netPaidDays: netPayableDays,
+      finalPayout: payableSalary,
+      issuedAt: new Date().toLocaleDateString('en-GB')
+    };
+    const updated = [...issuedPayslips, newPayslip];
+    setIssuedPayslips(updated);
+    setSuccessMsg('Payslip issued and locked successfully!');
+    
+    if (onUpdateEmployee) {
+      onUpdateEmployee({
+        ...employee,
+        avatar,
+        department,
+        manager,
+        location,
+        about,
+        jobLove,
+        interests,
+        skills,
+        certifications,
+        dob,
+        residingAddress,
+        nationality,
+        personalEmail,
+        gender,
+        maritalStatus,
+        bankAccount,
+        bankName,
+        ifscCode,
+        panNo,
+        uanNo,
+        empCode,
+        salaryInfo: {
+          monthWage,
+          workingDays,
+          workingHours,
+          breakTime,
+        },
+        documents,
+        issuedPayslips: updated
+      });
+    }
     setTimeout(() => {
       setSuccessMsg('');
     }, 2000);
@@ -432,6 +489,16 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                 Security
               </button>
             )}
+            <button
+              onClick={() => setActiveTab('documents')}
+              className={`pb-2.5 px-1 border-b-2 transition-all ${
+                activeTab === 'documents'
+                  ? 'border-[#604058] text-[#604058]'
+                  : 'border-transparent text-gray-400 hover:text-gray-600'
+              }`}
+            >
+              Documents
+            </button>
           </div>
 
           {/* 3. Tab Contents Layouts */}
@@ -1018,6 +1085,32 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                         )}
                       </div>
                     </div>
+
+                    {/* Payslip Lock/Issue action buttons */}
+                    {isHR && (
+                      <div className="mt-4 pt-4 border-t border-slate-250 flex justify-end">
+                        {issuedPayslips.some(slip => slip.month === currMonth && slip.year === currYear) ? (
+                          <span className="px-3 py-1.5 bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-bold rounded-lg select-none">
+                            Payslip Issued & Locked
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleIssuePayslip}
+                            className="px-3 py-1.5 bg-[#604058] hover:bg-[#4d3346] text-white text-[11px] font-bold rounded-lg transition-colors shadow-sm focus:outline-none"
+                          >
+                            Issue & Lock Payslip
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {!isHR && issuedPayslips.some(slip => slip.month === currMonth && slip.year === currYear) && (
+                      <div className="mt-4 pt-4 border-t border-slate-250 flex justify-end">
+                        <span className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold rounded-lg select-none">
+                          Payslip Issued & Released
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                 </div>
@@ -1083,6 +1176,100 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   UPDATE PASSWORD
                 </button>
               </form>
+            </div>
+          )}
+
+          {/* TAB 5: DOCUMENTS */}
+          {activeTab === 'documents' && (
+            <div className="space-y-6 animate-fadeIn text-xs font-semibold">
+              <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4.5 h-4.5 text-[#604058]" />
+                  <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Document Manager</h4>
+                </div>
+                {/* Upload File button */}
+                {canEditDetails && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById('doc-upload-input')?.click()}
+                      className="px-3 py-1.5 bg-[#604058] hover:bg-[#4d3346] text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-colors shadow-sm"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      UPLOAD DOCUMENT
+                    </button>
+                    <input 
+                      type="file"
+                      id="doc-upload-input"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (loadEvent) => {
+                            const newDoc = {
+                              id: 'doc_' + Date.now(),
+                              name: file.name,
+                              fileUrl: loadEvent.target?.result as string,
+                              uploadedAt: new Date().toLocaleDateString('en-GB')
+                            };
+                            setDocuments([...documents, newDoc]);
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {documents.length === 0 ? (
+                <div className="p-8 text-center border border-dashed border-gray-250 rounded-xl text-gray-400 font-medium">
+                  No documents uploaded yet. Upload transcripts, contracts, or IDs.
+                </div>
+              ) : (
+                <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                  <table className="w-full text-[11px] text-left border-collapse border border-gray-200">
+                    <thead className="bg-slate-50 text-gray-500 font-bold border-b border-gray-200">
+                      <tr>
+                        <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Document Name</th>
+                        <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Uploaded Date</th>
+                        <th className="px-4 py-2.5 border-b border-gray-200 bg-slate-50 text-right pr-6">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white font-medium">
+                      {documents.map((doc) => (
+                        <tr key={doc.id} className="hover:bg-slate-50/50 bg-white transition-colors">
+                          <td className="px-4 py-3 border-r border-b border-gray-200 text-gray-900 font-bold">{doc.name}</td>
+                          <td className="px-4 py-3 border-r border-b border-gray-200 text-gray-600 font-mono">{doc.uploadedAt}</td>
+                          <td className="px-4 py-3 border-b border-gray-200 text-right pr-4">
+                            <div className="inline-flex gap-2">
+                              <a 
+                                href={doc.fileUrl} 
+                                download={doc.name}
+                                className="text-sky-600 hover:underline font-bold"
+                              >
+                                Download
+                              </a>
+                              {canEditDetails && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDocuments(documents.filter(d => d.id !== doc.id));
+                                  }}
+                                  className="text-red-500 hover:text-red-750 font-bold ml-2"
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 
