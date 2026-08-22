@@ -49,11 +49,11 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     setFilterYear(newYear);
   };
 
-  // Helper to get active day name (e.g. "Saturday")
+  // Helper to get active day name (e.g. "Day 22")
   const getActiveDayName = (dateStr: string): string => {
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return 'Day';
-    return d.toLocaleDateString('en-US', { weekday: 'long' });
+    return `Day ${d.getDate()}`;
   };
 
   // Helper formatting dates for Admin display (e.g. "22, October 2025")
