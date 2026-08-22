@@ -3,6 +3,7 @@ import { LoginCard } from './components/LoginCard';
 import { SignupCard } from './components/SignupCard';
 import { ResetPasswordCard } from './components/ResetPasswordCard';
 import { Dashboard } from './components/Dashboard';
+import { LandingPage } from './components/LandingPage';
 import type { Company, Employee } from './types';
 import {
   getCompanies,
@@ -13,7 +14,7 @@ import {
 } from './utils/storage';
 
 function App() {
-  const [view, setView] = useState<'login' | 'signup' | 'hr-portal' | 'employee-portal' | 'reset-password'>('login');
+  const [view, setView] = useState<'landing' | 'login' | 'signup' | 'hr-portal' | 'employee-portal' | 'reset-password'>('landing');
   
   // Data States
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -83,6 +84,17 @@ function App() {
           onAddEmployee={handleAddEmployee}
           onUpdateEmployee={handleUpdateEmployee}
           onLogOut={handleLogOut}
+        />
+      ) : view === 'landing' ? (
+        <LandingPage
+          onStartNow={() => setView('signup')}
+          onSignIn={() => setView('login')}
+          onGoToDashboard={() => {
+            if (session) {
+              setView(session.role === 'hr' ? 'hr-portal' : 'employee-portal');
+            }
+          }}
+          isLoggedIn={!!session}
         />
       ) : (
         <div className="flex-1 flex flex-col justify-center items-center p-4 md:p-8">
