@@ -47,7 +47,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const activeCompany = companies.find(c => c.id === currentEmployeeRecord.companyId) || companies[0] || { id: 'demo-company-id', name: 'Odoo India', logo: '' };
 
   const [activeTab, setActiveTab] = useState<'employees' | 'attendance' | 'timeoff'>('employees');
-  
+
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -115,7 +115,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       // Check Out
       if (currentRecordId) {
         const checkInRecord = logs.find(log => log.id === currentRecordId);
-        
+
         const updatedLogs = logs.map((log) => {
           if (log.id === currentRecordId) {
             // Calculate hours worked
@@ -198,10 +198,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="w-full min-h-screen flex flex-col bg-white overflow-hidden">
-      
+
       {/* 1. Header Navigation Bar */}
       <header className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center relative select-none">
-        
+
         {/* Logo and Menu Tabs */}
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2">
@@ -215,33 +215,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <nav className="flex items-center gap-1">
             <button
               onClick={() => setActiveTab('employees')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'employees'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === 'employees'
                   ? 'bg-[#604058]/10 text-[#604058]'
                   : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-              }`}
+                }`}
             >
               <Users className="w-4 h-4" />
               Employees
             </button>
             <button
               onClick={() => setActiveTab('attendance')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'attendance'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === 'attendance'
                   ? 'bg-[#604058]/10 text-[#604058]'
                   : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-              }`}
+                }`}
             >
               <ClipboardList className="w-4 h-4" />
               Attendance
             </button>
             <button
               onClick={() => setActiveTab('timeoff')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'timeoff'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === 'timeoff'
                   ? 'bg-[#604058]/10 text-[#604058]'
                   : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-              }`}
+                }`}
             >
               <Calendar className="w-4 h-4" />
               Time Off
@@ -251,28 +248,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {/* Check In / Check Out Systray & Profile Dropdown */}
         <div className="flex items-center gap-4">
-          
+
           {/* Systray Check In Check Out Widget */}
           <div className="flex items-center gap-2 px-3 py-1 bg-white border border-gray-200 rounded-lg shadow-sm">
             {/* Status Dot */}
             <div
-              className={`w-2.5 h-2.5 rounded-full border border-white shadow-sm transition-all duration-300 ${
-                isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
-              }`}
+              className={`w-2.5 h-2.5 rounded-full border border-white shadow-sm transition-all duration-300 ${isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
+                }`}
             />
             {isCheckedIn && (
               <span className="text-[10px] text-gray-500 font-mono font-medium">
                 Since {checkInTimeStr}
               </span>
             )}
-            
+
             <button
               onClick={handleCheckInToggle}
-              className={`px-2.5 py-1 text-[10px] font-bold uppercase rounded transition-colors flex items-center gap-1 focus:outline-none ${
-                isCheckedIn
+              className={`px-2.5 py-1 text-[10px] font-bold uppercase rounded transition-colors flex items-center gap-1 focus:outline-none ${isCheckedIn
                   ? 'bg-red-50 text-red-600 hover:bg-red-100'
                   : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-              }`}
+                }`}
             >
               {isCheckedIn ? (
                 <>
@@ -338,46 +333,40 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </header>
 
       {/* 2. Main Content Tabs Rendering */}
-      <main className="flex-1 p-6 bg-slate-50 overflow-y-auto">
-        
+      <main className="flex-1 p-6 bg-white overflow-y-auto">
+
         {/* Tab 1: Employees Directory */}
         {activeTab === 'employees' && (
-          <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-6 space-y-6 text-left">
-            
-            {/* Header Row */}
-            <div className="flex flex-col sm:flex-row items-center justify-between pb-4 border-b border-gray-100 gap-4 shrink-0">
-              <div className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#604058]" />
-                <h2 className="font-extrabold text-gray-900 text-base tracking-tight">Employees</h2>
-              </div>
+          <div className="space-y-4">
 
-              <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-                {currentSession.role === 'hr' ? (
-                  <button
-                    onClick={() => setShowNewModal(true)}
-                    className="px-4 py-2 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 shrink-0"
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    NEW
-                  </button>
-                ) : (
-                  <div className="text-xs text-gray-400 font-semibold flex items-center gap-1 shrink-0">
-                    <ShieldCheck className="w-4 h-4 text-gray-400" />
-                    Employee Directory Access
-                  </div>
-                )}
+            {/* Toolbar: NEW button and Search */}
+            <div className="flex justify-between items-center gap-4">
 
-                {/* Search Bar */}
-                <div className="relative w-64 max-w-full">
-                  <input
-                    type="text"
-                    placeholder="Search Employee..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058]"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                  <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              {currentSession.role === 'hr' ? (
+                <button
+                  onClick={() => setShowNewModal(true)}
+                  className="px-4 py-2 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  NEW
+                </button>
+              ) : (
+                <div className="text-xs text-gray-400 font-semibold flex items-center gap-1">
+                  <ShieldCheck className="w-4 h-4 text-gray-400" />
+                  Employee Directory Access
                 </div>
+              )}
+
+              {/* Search Bar */}
+              <div className="relative w-64 max-w-full">
+                <input
+                  type="text"
+                  placeholder="Search Employee..."
+                  className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058]"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               </div>
             </div>
 
@@ -425,7 +414,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </main>
 
       {/* 3. Modals Overlay */}
-      
+
       {/* Modal A: View employee profile details (View Only) */}
       {selectedEmployee && (
         <EmployeeDetailModal

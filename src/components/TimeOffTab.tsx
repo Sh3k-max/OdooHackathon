@@ -261,9 +261,50 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
           <h2 className="font-extrabold text-gray-900 text-base tracking-tight">Time Off</h2>
         </div>
         
-        {/* Toggle subtabs (only for HR/Admin) */}
+        {/* Right: Search Bar (Admin View Only) */}
         {isHR && (
-          <div className="flex items-center bg-gray-100 border border-gray-200 rounded-lg p-0.5 shrink-0">
+          <div className="relative w-full sm:max-w-xs ml-auto">
+            <input
+              type="text"
+              placeholder="Searchbar"
+              className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#604058]"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <Search className="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          </div>
+        )}
+      </div>
+
+      {/* Availability Summary Cards & Action Bar */}
+      <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+        
+        {/* Left: NEW request trigger & availability summary indicators aligned next to it */}
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          <button
+            onClick={() => setShowRequestModal(true)}
+            className="px-4 py-2 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm uppercase tracking-wider"
+          >
+            <Plus className="w-4 h-4" />
+            NEW
+          </button>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-750">
+            <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-4 py-1.5 text-center shadow-sm">
+              <span className="text-[10px] text-gray-400 block mb-0.5 uppercase tracking-wide">Paid time off</span>
+              <span className="text-gray-800 font-extrabold font-mono">{available.paid.toString().padStart(2, '0')} Days Available</span>
+            </div>
+
+            <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-4 py-1.5 text-center shadow-sm">
+              <span className="text-[10px] text-gray-400 block mb-0.5 uppercase tracking-wide">Sick time off</span>
+              <span className="text-gray-800 font-extrabold font-mono">{available.sick.toString().padStart(2, '0')} Days Available</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Toggle subtabs (only for HR/Admin) */}
+        {isHR && (
+          <div className="flex items-center bg-gray-100 border border-gray-200 rounded-lg p-0.5 shrink-0 ml-auto">
             <button
               onClick={() => setActiveSubTab('timeoff')}
               className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
@@ -284,47 +325,6 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
             >
               Allocation
             </button>
-          </div>
-        )}
-      </div>
-
-      {/* Availability Summary Cards & Action Bar */}
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-        
-        {/* Left: NEW request trigger & availability summary indicators aligned next to it */}
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <button
-            onClick={() => setShowRequestModal(true)}
-            className="px-4 py-2 bg-[#a040a0] hover:bg-[#853485] text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm uppercase tracking-wider"
-          >
-            <Plus className="w-4 h-4" />
-            NEW
-          </button>
-
-          <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-750">
-            <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-4 py-1.5 text-center shadow-sm">
-              <span className="text-[10px] text-gray-400 block mb-0.5 uppercase tracking-wide">Paid time off</span>
-              <span className="text-gray-800 font-extrabold font-mono">{available.paid.toString().padStart(2, '0')} Days Available</span>
-            </div>
-
-            <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-4 py-1.5 text-center shadow-sm">
-              <span className="text-[10px] text-gray-400 block mb-0.5 uppercase tracking-wide">Sick time off</span>
-              <span className="text-gray-800 font-extrabold font-mono">{available.sick.toString().padStart(2, '0')} Days Available</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Search Bar (Admin View Only) */}
-        {isHR && (
-          <div className="relative w-full sm:max-w-xs ml-auto">
-            <input
-              type="text"
-              placeholder="Searchbar"
-              className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#604058]"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <Search className="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           </div>
         )}
 
