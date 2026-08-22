@@ -57,13 +57,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     return `Day ${d.getDate()}`;
   };
 
-  // Helper formatting dates for Admin display (e.g. "22, October 2025")
-  const formatAdminDate = (dateStr: string): string => {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    const monthName = MONTH_NAMES[d.getMonth()];
-    return `${d.getDate()}, ${monthName} ${d.getFullYear()}`;
-  };
+
 
   // Helper to get week number of the year
   const getWeekNumber = (dateStr: string): number => {
@@ -335,11 +329,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               <table className="w-full text-xs text-left border-collapse border border-gray-200">
                 <thead className="bg-slate-50 text-gray-500 font-bold border-b border-gray-200">
                   <tr>
-                    <th colSpan={5} className="px-4 py-2.5 text-center text-xs font-bold text-gray-700 border-r border-b border-gray-200 font-mono">
-                      {formatAdminDate(filterDate)}
-                    </th>
-                  </tr>
-                  <tr>
                     <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Emp</th>
                     <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check In</th>
                     <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check Out</th>
@@ -550,12 +539,6 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
             <table className="w-full text-xs text-left border-collapse border border-gray-200">
               <thead className="bg-slate-50 text-gray-500 font-bold border-b border-gray-200">
-                {/* Active Date centered header row */}
-                <tr>
-                  <th colSpan={5} className="px-4 py-2.5 text-center text-xs font-bold text-gray-700 border-r border-b border-gray-200 font-mono">
-                    {MONTH_NAMES[filterMonth]} {filterYear}
-                  </th>
-                </tr>
                 <tr>
                   <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Date</th>
                   <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check In</th>
