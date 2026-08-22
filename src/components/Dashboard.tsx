@@ -408,6 +408,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         {activeTab === 'timeoff' && (
           <TimeOffTab
             requests={timeOffRequests}
+            employees={employees}
             currentEmployee={currentSession}
             onApplyTimeOff={handleApplyTimeOff}
             onApproveRequest={currentSession.role === 'hr' ? handleApproveTimeOffRequest : undefined}

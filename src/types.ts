@@ -70,4 +70,6 @@ export interface TimeOffRequest {
   endDate: string;
   reason: string;
   status: 'pending' | 'approved' | 'rejected';
+  type?: 'paid' | 'sick' | 'unpaid';
+  attachment?: string; // base64 sick leave certificate
 }
