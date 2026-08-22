@@ -362,7 +362,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
 
             {/* A. Standalone Quick-Access Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
               
               {/* Card A: My Profile */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
