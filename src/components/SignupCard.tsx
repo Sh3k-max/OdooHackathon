@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Eye, EyeOff, Upload, CheckCircle, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, Upload, CheckCircle } from 'lucide-react';
 import type { Company } from '../types';
 import { getCompanyPrefix } from '../utils/storage';
 
@@ -7,14 +7,12 @@ interface SignupCardProps {
   onSwitchToLogin: () => void;
   onSignupSuccess: () => void;
   onRegisterCompany: (company: Company) => void;
-  onBackToLanding?: () => void;
 }
 
 export const SignupCard: React.FC<SignupCardProps> = ({
   onSwitchToLogin,
   onSignupSuccess,
   onRegisterCompany,
-  onBackToLanding,
 }) => {
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
@@ -92,18 +90,7 @@ export const SignupCard: React.FC<SignupCardProps> = ({
   };
 
   return (
-    <div className="w-full max-w-[420px] bg-white border border-gray-200 rounded-xl shadow-lg p-6 md:p-8 relative">
-      {onBackToLanding && (
-        <button
-          type="button"
-          onClick={onBackToLanding}
-          className="absolute top-4 left-4 p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-800 transition-all focus:outline-none cursor-pointer z-20"
-          title="Back to Landing Page"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </button>
-      )}
-
+    <div className="w-full max-w-[420px] bg-white border border-gray-200 rounded-xl shadow-lg p-6 md:p-8">
       <div className="flex justify-center mb-6">
         <img src="/logo.png" alt="Odoo Logo" className="h-16 w-auto object-contain mx-auto" />
       </div>

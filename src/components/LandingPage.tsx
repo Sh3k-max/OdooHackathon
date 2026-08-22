@@ -370,10 +370,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </ul>
           </div>
         </div>
-        
-        <div className="text-center text-gray-500 text-xs border-t border-slate-800 pt-8 mt-8">
-          Website made with <strong className="text-white">odoo</strong>
-        </div>
       </footer>
       {/* END: Footer Area */}
 
