@@ -6,7 +6,9 @@ import { EmployeeDetailModal } from './EmployeeDetailModal';
 import { NewEmployeeModal } from './NewEmployeeModal';
 import { AttendanceTab } from './AttendanceTab';
 import { TimeOffTab } from './TimeOffTab';
+import { AuditLogsModal } from './AuditLogsModal';
 import { getAttendanceLogs, saveAttendanceLogs, getTimeOffRequests, saveTimeOffRequests, saveEmployees } from '../utils/storage';
+import { attendanceAPI, timeoffAPI, companyAPI } from '../api/client';
 
 interface DashboardProps {
   currentSession: { role: 'hr' | 'employee'; id: string; name: string };
@@ -14,6 +16,7 @@ interface DashboardProps {
   employees: Employee[];
   onAddEmployee: (employee: Employee) => void;
   onUpdateEmployee: (employee: Employee) => void;
+  onDeleteEmployee: (id: string) => void;
   onLogOut: () => void;
 }
 
@@ -23,6 +26,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   employees,
   onAddEmployee,
   onUpdateEmployee,
+  onDeleteEmployee,
   onLogOut,
 }) => {
   // Find current logged-in employee record for Profile view
@@ -58,6 +62,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
   const [showMyProfileModal, setShowMyProfileModal] = useState(false);
+  const [showAuditLogsModal, setShowAuditLogsModal] = useState(false);
 
   // Systray attendance states
   const [isCheckedIn, setIsCheckedIn] = useState(false);
@@ -67,86 +72,156 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Local storage states
   const [logs, setLogs] = useState<AttendanceRecord[]>([]);
   const [timeOffRequests, setTimeOffRequests] = useState<TimeOffRequest[]>([]);
+  const [isBackendOnline, setIsBackendOnline] = useState<boolean>(true);
 
   useEffect(() => {
-    setLogs(getAttendanceLogs());
-    setTimeOffRequests(getTimeOffRequests());
+    // Initial fetch logs & timeoff
+    const fetchBackendData = async () => {
+      try {
+        const isHealthy = await companyAPI.checkHealth();
+        setIsBackendOnline(isHealthy);
 
-    // Check if the current employee has an active check-in record for today
-    const storedLogs = getAttendanceLogs();
-    const todayStr = new Date().toISOString().split('T')[0];
-    const activeLog = storedLogs.find(
-      (log) => log.employeeId === currentSession.id && log.date === todayStr && !log.checkOut
-    );
+        if (isHealthy) {
+          const apiLogs = await attendanceAPI.getLogs();
+          setLogs(apiLogs);
+          saveAttendanceLogs(apiLogs);
 
-    if (activeLog) {
-      setIsCheckedIn(true);
-      setCheckInTimeStr(activeLog.checkIn.substring(0, 8)); // Grab time substring (e.g. "09:30:15")
-      setCurrentRecordId(activeLog.id);
-    }
+          const apiTimeOff = await timeoffAPI.getAll();
+          setTimeOffRequests(apiTimeOff);
+          saveTimeOffRequests(apiTimeOff);
+
+          const todayStr = new Date().toISOString().split('T')[0];
+          const activeLog = apiLogs.find(
+            (log) => log.employeeId === currentSession.id && log.date === todayStr && !log.checkOut
+          );
+
+          if (activeLog) {
+            setIsCheckedIn(true);
+            setCheckInTimeStr(activeLog.checkIn.substring(0, 8));
+            setCurrentRecordId(activeLog.id);
+          }
+          return;
+        }
+      } catch {
+        setIsBackendOnline(false);
+      }
+
+      // Fallback
+      setLogs(getAttendanceLogs());
+      setTimeOffRequests(getTimeOffRequests());
+
+      const storedLogs = getAttendanceLogs();
+      const todayStr = new Date().toISOString().split('T')[0];
+      const activeLog = storedLogs.find(
+        (log) => log.employeeId === currentSession.id && log.date === todayStr && !log.checkOut
+      );
+
+      if (activeLog) {
+        setIsCheckedIn(true);
+        setCheckInTimeStr(activeLog.checkIn.substring(0, 8));
+        setCurrentRecordId(activeLog.id);
+      }
+    };
+
+    fetchBackendData();
   }, [currentSession.id]);
 
-  const handleCheckInToggle = () => {
+  const handleCheckInToggle = async () => {
     const today = new Date();
     const dateStr = today.toISOString().split('T')[0];
     const timeStr = today.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
     if (!isCheckedIn) {
       // Check In
-      const newRecord: AttendanceRecord = {
-        id: 'att_' + Date.now(),
-        employeeId: currentSession.id,
-        employeeName: currentSession.name,
-        date: dateStr,
-        checkIn: timeStr,
-      };
-
-      const updatedLogs = [newRecord, ...logs];
-      setLogs(updatedLogs);
-      saveAttendanceLogs(updatedLogs);
-
-      setIsCheckedIn(true);
-      setCheckInTimeStr(timeStr.substring(0, 8));
-      setCurrentRecordId(newRecord.id);
-
-      // Update employee status badge locally
-      updateEmployeeStatus(currentSession.id, 'present');
-    } else {
-      // Check Out
-      if (currentRecordId) {
-        const checkInRecord = logs.find(log => log.id === currentRecordId);
-
-        const updatedLogs = logs.map((log) => {
-          if (log.id === currentRecordId) {
-            // Calculate hours worked
-            let workingHours = '0h 0m';
-            if (checkInRecord) {
-              const start = new Date(`${log.date} ${log.checkIn}`);
-              const end = new Date(`${dateStr} ${timeStr}`);
-              const diffMs = end.getTime() - start.getTime();
-              const diffHrs = Math.floor(diffMs / 3600000);
-              const diffMins = Math.floor((diffMs % 3600000) / 60000);
-              workingHours = `${diffHrs}h ${diffMins}m`;
-            }
-
-            return {
-              ...log,
-              checkOut: timeStr,
-              workingHours: workingHours,
-            };
-          }
-          return log;
+      try {
+        const res = await attendanceAPI.checkIn({
+          employeeId: currentSession.id,
+          employeeName: currentSession.name,
+          companyId: activeCompany.id,
         });
 
+        const newRecord = res.record || {
+          id: 'att_' + Date.now(),
+          employeeId: currentSession.id,
+          employeeName: currentSession.name,
+          date: dateStr,
+          checkIn: timeStr,
+        };
+
+        const updatedLogs = [newRecord, ...logs];
         setLogs(updatedLogs);
         saveAttendanceLogs(updatedLogs);
+
+        setIsCheckedIn(true);
+        setCheckInTimeStr(timeStr.substring(0, 8));
+        setCurrentRecordId(newRecord.id);
+        updateEmployeeStatus(currentSession.id, 'present');
+      } catch (err) {
+        console.warn('API Checkin fallback:', err);
+        const newRecord: AttendanceRecord = {
+          id: 'att_' + Date.now(),
+          employeeId: currentSession.id,
+          employeeName: currentSession.name,
+          date: dateStr,
+          checkIn: timeStr,
+        };
+
+        const updatedLogs = [newRecord, ...logs];
+        setLogs(updatedLogs);
+        saveAttendanceLogs(updatedLogs);
+
+        setIsCheckedIn(true);
+        setCheckInTimeStr(timeStr.substring(0, 8));
+        setCurrentRecordId(newRecord.id);
+        updateEmployeeStatus(currentSession.id, 'present');
+      }
+    } else {
+      // Check Out
+      try {
+        const res = await attendanceAPI.checkOut({
+          employeeId: currentSession.id,
+          employeeName: currentSession.name,
+          companyId: activeCompany.id,
+        });
+
+        if (res.record) {
+          const updatedLogs = logs.map(l => l.id === res.record.id ? res.record : l);
+          setLogs(updatedLogs);
+          saveAttendanceLogs(updatedLogs);
+        }
+      } catch (err) {
+        console.warn('API Checkout fallback:', err);
+        if (currentRecordId) {
+          const checkInRecord = logs.find(log => log.id === currentRecordId);
+          const updatedLogs = logs.map((log) => {
+            if (log.id === currentRecordId) {
+              let workingHours = '8h 0m';
+              if (checkInRecord) {
+                const start = new Date(`${log.date} ${log.checkIn}`);
+                const end = new Date(`${dateStr} ${timeStr}`);
+                const diffMs = end.getTime() - start.getTime();
+                if (diffMs > 0) {
+                  const diffHrs = Math.floor(diffMs / 3600000);
+                  const diffMins = Math.floor((diffMs % 3600000) / 60000);
+                  workingHours = `${diffHrs}h ${diffMins}m`;
+                }
+              }
+              return {
+                ...log,
+                checkOut: timeStr,
+                workingHours: workingHours,
+              };
+            }
+            return log;
+          });
+          setLogs(updatedLogs);
+          saveAttendanceLogs(updatedLogs);
+        }
       }
 
       setIsCheckedIn(false);
       setCheckInTimeStr(null);
       setCurrentRecordId(null);
-
-      // Update employee status badge locally
       updateEmployeeStatus(currentSession.id, 'absent');
     }
   };
@@ -165,23 +240,41 @@ export const Dashboard: React.FC<DashboardProps> = ({
     saveEmployees(updated);
   };
 
-  const handleApplyTimeOff = (request: TimeOffRequest) => {
-    const updated = [request, ...timeOffRequests];
-    setTimeOffRequests(updated);
-    saveTimeOffRequests(updated);
+  const handleApplyTimeOff = async (request: TimeOffRequest) => {
+    try {
+      const res = await timeoffAPI.create({
+        startDate: request.startDate,
+        endDate: request.endDate,
+        reason: request.reason,
+        employeeId: currentSession.id,
+        employeeName: currentSession.name,
+      });
 
-    // If approved, update status to leave
-    if (request.status === 'approved') {
-      updateEmployeeStatus(request.employeeId, 'leave');
+      const updated = [res.request || request, ...timeOffRequests];
+      setTimeOffRequests(updated);
+      saveTimeOffRequests(updated);
+
+      if (request.status === 'approved') {
+        updateEmployeeStatus(request.employeeId, 'leave');
+      }
+    } catch (err) {
+      console.warn('API timeoff fallback:', err);
+      const updated = [request, ...timeOffRequests];
+      setTimeOffRequests(updated);
+      saveTimeOffRequests(updated);
+      if (request.status === 'approved') {
+        updateEmployeeStatus(request.employeeId, 'leave');
+      }
     }
   };
 
   const handleApproveTimeOffRequest = (id: string, status: 'approved' | 'rejected', adminComment?: string) => {
     const updated = timeOffRequests.map((req) => {
       if (req.id === id) {
-        // Update employee presence status
         if (status === 'approved') {
           updateEmployeeStatus(req.employeeId, 'leave');
+        } else if (status === 'rejected') {
+          updateEmployeeStatus(req.employeeId, 'present');
         }
         return { ...req, status, adminComment };
       }
@@ -193,7 +286,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   // Filter employees list by search query
   const filteredEmployees = employees.filter((emp) =>
-    `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(searchQuery.toLowerCase())
+    `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    emp.loginId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (emp.department && emp.department.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   return (
@@ -251,7 +346,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
           {/* Systray Check In Check Out Widget */}
           <div className="flex items-center gap-2 px-3 py-1 bg-white border border-gray-200 rounded-lg shadow-sm">
-            {/* Status Dot */}
             <div
               className={`w-2.5 h-2.5 rounded-full border border-white shadow-sm transition-all duration-300 ${isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
                 }`}
@@ -289,7 +383,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onClick={() => setShowProfileDropdown(!showProfileDropdown)}
               className="flex items-center gap-1.5 hover:bg-gray-100 p-1.5 rounded-lg transition-colors focus:outline-none"
             >
-              <div className="w-8 h-8 rounded-full bg-[#604058] border border-gray-150 text-white flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0">
+              <div className="w-8 h-8 rounded-full bg-[#604058] border border-gray-150 text-white flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0 shadow-xs">
                 {currentEmployeeRecord && (currentEmployeeRecord as any).avatar ? (
                   <img src={(currentEmployeeRecord as any).avatar} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
@@ -303,7 +397,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {showProfileDropdown && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowProfileDropdown(false)} />
-                <div className="absolute right-0 mt-1 w-40 bg-white border border-gray-200 rounded-lg shadow-lg py-1.5 z-20 animate-fadeIn text-left text-xs font-semibold">
+                <div className="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg py-1.5 z-20 animate-fadeIn text-left text-xs font-semibold">
+                  <div className="px-4 py-2 border-b border-gray-100">
+                    <p className="font-bold text-gray-800 truncate">{currentSession.name}</p>
+                    <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">{currentSession.role === 'hr' ? 'HR Administrator' : 'Employee'}</p>
+                  </div>
                   <button
                     onClick={() => {
                       setShowProfileDropdown(false);
@@ -314,6 +412,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <User className="w-4 h-4 text-gray-400" />
                     My Profile
                   </button>
+                  {currentSession.role === 'hr' && (
+                    <button
+                      onClick={() => {
+                        setShowProfileDropdown(false);
+                        setShowAuditLogsModal(true);
+                      }}
+                      className="w-full text-left px-4 py-2 hover:bg-gray-50 text-purple-700 flex items-center gap-2"
+                    >
+                      <ShieldCheck className="w-4 h-4 text-purple-600" />
+                      Security Audit
+                    </button>
+                  )}
                   <button
                     onClick={() => {
                       setShowProfileDropdown(false);
@@ -345,29 +455,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
               {currentSession.role === 'hr' ? (
                 <button
                   onClick={() => setShowNewModal(true)}
-                  className="px-4 py-2 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5"
+                  className="px-4 py-2 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition-all active:scale-[0.98]"
                 >
                   <UserPlus className="w-4 h-4" />
-                  NEW
+                  NEW EMPLOYEE
                 </button>
               ) : (
-                <div className="text-xs text-gray-400 font-semibold flex items-center gap-1">
-                  <ShieldCheck className="w-4 h-4 text-gray-400" />
-                  Employee Directory Access
+                <div className="text-xs text-gray-500 font-semibold flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#604058]" />
+                  <span>Employee Registry</span>
                 </div>
               )}
 
               {/* Search Bar */}
-              <div className="relative w-64 max-w-full">
+              <div className="relative w-72">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="Search Employee..."
-                  className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058]"
+                  placeholder="Search employees, login ID, role..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] text-gray-800 placeholder:text-gray-400"
                 />
-                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               </div>
+
             </div>
 
             {/* Grid of Cards */}
@@ -386,6 +497,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 ))}
               </div>
             )}
+
           </div>
         )}
 
@@ -400,14 +512,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
           />
         )}
 
-        {/* Tab 3: Time Off Requests */}
+        {/* Tab 3: Time Off Management */}
         {activeTab === 'timeoff' && (
           <TimeOffTab
             requests={timeOffRequests}
             employees={employees}
             currentEmployee={currentSession}
+            requests={timeOffRequests}
             onApplyTimeOff={handleApplyTimeOff}
-            onApproveRequest={currentSession.role === 'hr' ? handleApproveTimeOffRequest : undefined}
+            onApproveRequest={handleApproveTimeOffRequest}
           />
         )}
 
@@ -423,20 +536,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
           isOwnProfile={selectedEmployee.id === currentSession.id || selectedEmployee.loginId === currentSession.id}
           onClose={() => setSelectedEmployee(null)}
           onUpdateEmployee={onUpdateEmployee}
+          onDeleteEmployee={(id) => {
+            onDeleteEmployee(id);
+            setSelectedEmployee(null);
+          }}
         />
       )}
 
-      {/* Modal B: Register New Employee Form Modal */}
-      {showNewModal && (
-        <NewEmployeeModal
-          company={activeCompany}
-          employees={employees}
-          onClose={() => setShowNewModal(false)}
-          onAddEmployee={onAddEmployee}
-        />
-      )}
-
-      {/* Modal C: Logged-in User's "My Profile" Form View */}
+      {/* Modal: My Profile */}
       {showMyProfileModal && (
         <EmployeeDetailModal
           employee={currentEmployeeRecord as Employee}
@@ -447,7 +554,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
         />
       )}
 
+      {/* Modal: Security Audit Logs (HR Admin) */}
+      {showAuditLogsModal && (
+        <AuditLogsModal
+          onClose={() => setShowAuditLogsModal(false)}
+        />
+      )}
+
+      {/* Modal: New Employee Onboarding */}
+      {showNewModal && (
+        <NewEmployeeModal
+          company={activeCompany as Company}
+          employees={employees}
+          onClose={() => setShowNewModal(false)}
+          onAddEmployee={onAddEmployee}
+        />
+      )}
+
     </div>
   );
 };
+
 export default Dashboard;

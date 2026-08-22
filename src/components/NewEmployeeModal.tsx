@@ -19,6 +19,7 @@ export const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
 }) => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [personalEmail, setPersonalEmail] = useState('');
   const [joiningYear, setJoiningYear] = useState(new Date().getFullYear());
   const [status, setStatus] = useState<'present' | 'leave' | 'absent'>('absent');
   const [successCreds, setSuccessCreds] = useState<{ id: string; pass: string } | null>(null);
@@ -44,6 +45,11 @@ export const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
       return;
     }
 
+    if (!personalEmail.trim()) {
+      alert('Please enter a Personal Email address for credentials delivery.');
+      return;
+    }
+
     const tempPassword = generateTempPassword();
     const newEmployee: Employee = {
       id: 'emp_' + Date.now(),
@@ -51,6 +57,7 @@ export const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       email: `${firstName.trim().toLowerCase()}.${lastName.trim().toLowerCase()}@${company.name.toLowerCase().replace(/\s+/g, '')}.com`,
+      personalEmail: personalEmail.trim(),
       phone: '9' + Math.floor(100000000 + Math.random() * 900000000),
       yearOfJoining: Number(joiningYear),
       serialNo: nextSerial,
@@ -156,6 +163,21 @@ export const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
                   <option value="leave">📅 Leave</option>
                 </select>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="personalEmail">
+                Personal Email (Credentials Delivery Address)
+              </label>
+              <input
+                id="personalEmail"
+                type="email"
+                required
+                className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] bg-white text-gray-800"
+                placeholder="e.g. employee.name@gmail.com"
+                value={personalEmail}
+                onChange={(e) => setPersonalEmail(e.target.value)}
+              />
             </div>
 
             {/* Live ID preview */}
