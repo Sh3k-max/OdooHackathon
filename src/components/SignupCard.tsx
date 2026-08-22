@@ -7,12 +7,14 @@ interface SignupCardProps {
   onSwitchToLogin: () => void;
   onSignupSuccess: () => void;
   onRegisterCompany: (company: Company) => void;
+  onBackToLanding?: () => void;
 }
 
 export const SignupCard: React.FC<SignupCardProps> = ({
   onSwitchToLogin,
   onSignupSuccess,
   onRegisterCompany,
+  onBackToLanding,
 }) => {
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
@@ -239,14 +241,26 @@ export const SignupCard: React.FC<SignupCardProps> = ({
         </button>
       </form>
 
-      <div className="mt-5 text-center text-xs text-gray-500">
-        Already have an account?{' '}
-        <button
-          onClick={onSwitchToLogin}
-          className="font-semibold text-[#604058] hover:underline focus:outline-none"
-        >
-          Sign in
-        </button>
+      <div className="mt-5 text-center text-xs text-gray-500 flex flex-col gap-2.5">
+        <div>
+          Already have an account?{' '}
+          <button
+            onClick={onSwitchToLogin}
+            className="font-semibold text-[#604058] hover:underline focus:outline-none"
+          >
+            Sign in
+          </button>
+        </div>
+        {onBackToLanding && (
+          <div className="pt-2.5 border-t border-gray-150">
+            <button
+              onClick={onBackToLanding}
+              className="font-semibold text-gray-500 hover:text-gray-800 focus:outline-none cursor-pointer"
+            >
+              ← Back to Landing Page
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

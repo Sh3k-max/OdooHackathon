@@ -112,6 +112,7 @@ function App() {
                 }}
                 employees={employees}
                 companies={companies}
+                onBackToLanding={() => setView('landing')}
               />
             )}
 
@@ -120,6 +121,7 @@ function App() {
                 onSwitchToLogin={() => setView('login')}
                 onSignupSuccess={() => setView('login')}
                 onRegisterCompany={handleRegisterCompany}
+                onBackToLanding={() => setView('landing')}
               />
             )}
 

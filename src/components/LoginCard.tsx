@@ -8,6 +8,7 @@ interface LoginCardProps {
   onRequirePasswordChange: (employee: Employee) => void;
   employees: Employee[];
   companies: Company[];
+  onBackToLanding?: () => void;
 }
 
 export const LoginCard: React.FC<LoginCardProps> = ({
@@ -16,6 +17,7 @@ export const LoginCard: React.FC<LoginCardProps> = ({
   onRequirePasswordChange,
   employees,
   companies,
+  onBackToLanding,
 }) => {
   const [loginIdOrEmail, setLoginIdOrEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -212,14 +214,26 @@ export const LoginCard: React.FC<LoginCardProps> = ({
       </form>
 
       {/* Toggle View Link */}
-      <div className="mt-6 text-center text-xs text-gray-500">
-        Don't have an account?{' '}
-        <button
-          onClick={onSwitchToSignup}
-          className="font-semibold text-[#604058] hover:underline focus:outline-none"
-        >
-          Sign Up
-        </button>
+      <div className="mt-6 text-center text-xs text-gray-500 flex flex-col gap-2.5">
+        <div>
+          Don't have an account?{' '}
+          <button
+            onClick={onSwitchToSignup}
+            className="font-semibold text-[#604058] hover:underline focus:outline-none"
+          >
+            Sign Up
+          </button>
+        </div>
+        {onBackToLanding && (
+          <div className="pt-2.5 border-t border-gray-150">
+            <button
+              onClick={onBackToLanding}
+              className="font-semibold text-gray-500 hover:text-gray-800 focus:outline-none cursor-pointer"
+            >
+              ← Back to Landing Page
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Demo helper credentials
