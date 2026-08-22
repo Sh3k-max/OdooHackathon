@@ -49,6 +49,13 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     setFilterYear(newYear);
   };
 
+  // Helper to get active day name (e.g. "Saturday")
+  const getActiveDayName = (dateStr: string): string => {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return 'Day';
+    return d.toLocaleDateString('en-US', { weekday: 'long' });
+  };
+
   // Helper formatting dates for Admin display (e.g. "22, October 2025")
   const formatAdminDate = (dateStr: string): string => {
     const d = new Date(dateStr);
@@ -197,9 +204,12 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 onChange={(e) => setFilterDate(e.target.value)}
                 className="bg-transparent text-xs font-bold text-gray-750 px-2 py-0.5 border-none outline-none focus:ring-0 cursor-pointer"
               />
-            </div>
-            <div className="bg-slate-50 border border-gray-205 rounded-lg px-4 py-1.5 text-xs font-bold text-gray-700 shadow-sm select-none">
-              Day
+
+              <div className="border-l border-gray-300 h-4 mx-1" />
+
+              <div className="bg-white border border-gray-200 rounded px-2.5 py-0.5 text-xs font-bold text-gray-700 select-none shadow-sm">
+                {getActiveDayName(filterDate)}
+              </div>
             </div>
           </div>
 
