@@ -109,47 +109,48 @@ export const SignupCard: React.FC<SignupCardProps> = ({
       )}
 
       <form onSubmit={handleSignup} className="space-y-3.5 text-left">
-        {/* Company Name and Logo Upload Inline */}
-        <div className="flex items-end gap-3">
-          <div className="flex-1">
-            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="companyName">
-              Company Name
-            </label>
-            <input
-              id="companyName"
-              type="text"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
-              placeholder="Enter Company Name"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-            />
-            <p className="text-[9px] text-gray-400 mt-1 font-medium leading-none">
-              Logo should be horizontal (e.g. 200x50px, matching default Odoo layout).
-            </p>
-          </div>
-
-          <div
-            onClick={triggerFileInput}
-            className="h-[34px] w-[34px] flex items-center justify-center border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
-            title="Upload Logo"
-          >
-            <input
-              type="file"
-              accept="image/*"
-              ref={fileInputRef}
-              className="hidden"
-              onChange={handleLogoUpload}
-            />
-            {logoBase64 ? (
-              <img
-                src={logoBase64}
-                alt="Logo Preview"
-                className="w-full h-full object-contain rounded-lg p-0.5"
+        <div>
+          <div className="flex items-end gap-3">
+            <div className="flex-1">
+              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="companyName">
+                Company Name
+              </label>
+              <input
+                id="companyName"
+                type="text"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
+                placeholder="Enter Company Name"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
               />
-            ) : (
-              <Upload className="w-4 h-4 text-[#604058]" />
-            )}
+            </div>
+
+            <div
+              onClick={triggerFileInput}
+              className="h-[34px] w-[34px] flex items-center justify-center border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer shrink-0 animate-pulse-slow"
+              title="Upload Logo"
+            >
+              <input
+                type="file"
+                accept="image/*"
+                ref={fileInputRef}
+                className="hidden"
+                onChange={handleLogoUpload}
+              />
+              {logoBase64 ? (
+                <img
+                  src={logoBase64}
+                  alt="Logo Preview"
+                  className="w-full h-full object-contain rounded-lg p-0.5"
+                />
+              ) : (
+                <Upload className="w-4 h-4 text-[#604058]" />
+              )}
+            </div>
           </div>
+          <p className="text-[9px] text-gray-400 mt-1 font-medium leading-none">
+            Logo should be horizontal (e.g. 200x50px, matching default Odoo layout).
+          </p>
         </div>
 
         {/* Email */}
