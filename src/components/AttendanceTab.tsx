@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ClipboardList, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ClipboardList, Search } from 'lucide-react';
 import type { AttendanceRecord, Employee, TimeOffRequest } from '../types';
 import { MONTH_NAMES, getBusinessDaysInMonth, getCalendarDaysInMonth } from '../utils/storage';
 
@@ -86,8 +86,8 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       const extMins = extraMins % 60;
 
       return {
-        workStr: `${workHrs}h ${workMins}m`,
-        extraStr: `${extHrs}h ${extMins}m`
+        workStr: `${workHrs.toString().padStart(2, '0')}:${workMins.toString().padStart(2, '0')}`,
+        extraStr: `${extHrs.toString().padStart(2, '0')}:${extMins.toString().padStart(2, '0')}`
       };
     } catch {
       return { workStr: log.workingHours || '--', extraStr: '0h 0m' };
@@ -149,12 +149,24 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   return (
     <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-6 space-y-6 text-left">
       
-      {/* Title */}
-      <div className="flex items-center justify-between pb-4 border-b border-gray-100 shrink-0">
+      {/* Title & Searchbar (Same Line for Admin) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between pb-4 border-b border-gray-100 gap-4 shrink-0">
         <div className="flex items-center gap-2">
           <ClipboardList className="w-5 h-5 text-[#604058]" />
           <h2 className="font-extrabold text-gray-900 text-base tracking-tight">Attendance</h2>
         </div>
+        {isHR && (
+          <div className="relative w-full sm:max-w-xs">
+            <input
+              type="text"
+              placeholder="Searchbar"
+              className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#604058]"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <Search className="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          </div>
+        )}
       </div>
 
       {/* ======================================================== */}
@@ -163,70 +175,56 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       {isHR && (
         <div className="space-y-4 animate-fadeIn">
           
-          {/* Filters & Search Toolbar */}
-          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-            
-            {/* Search Bar */}
-            <div className="relative w-full sm:max-w-xs">
-              <input
-                type="text"
-                placeholder="Search employees..."
-                className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#604058]"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <Search className="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            </div>
-
-            {/* Date Nav Controls */}
-            <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1">
+          {/* Filters Toolbar */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1 shadow-sm">
               <button
                 onClick={() => changeDate(-1)}
-                className="p-1 hover:bg-gray-200 rounded text-gray-600 transition-colors"
-                title="Previous Day"
+                className="px-2 py-0.5 hover:bg-gray-200 rounded text-gray-700 transition-colors font-bold text-xs"
               >
-                <ChevronLeft className="w-4 h-4" />
+                &lt;-
+              </button>
+              <button
+                onClick={() => changeDate(1)}
+                className="px-2 py-0.5 hover:bg-gray-200 rounded text-gray-700 transition-colors font-bold text-xs"
+              >
+                -&gt;
               </button>
               
               <input 
                 type="date" 
                 value={filterDate}
                 onChange={(e) => setFilterDate(e.target.value)}
-                className="bg-transparent text-xs font-bold text-gray-700 px-2 py-0.5 border-none outline-none focus:ring-0 cursor-pointer"
+                className="bg-transparent text-xs font-bold text-gray-750 px-2 py-0.5 border-none outline-none focus:ring-0 cursor-pointer"
               />
-
-              <button
-                onClick={() => changeDate(1)}
-                className="p-1 hover:bg-gray-200 rounded text-gray-600 transition-colors"
-                title="Next Day"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
             </div>
-
-            {/* Formatted Date Label */}
-            <div className="text-xs font-bold text-gray-500 font-mono">
-              {formatAdminDate(filterDate)}
+            <div className="bg-slate-50 border border-gray-205 rounded-lg px-4 py-1.5 text-xs font-bold text-gray-700 shadow-sm select-none">
+              Day
             </div>
-
           </div>
 
           {/* Grid/Table List */}
           <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-            <table className="w-full text-xs text-left border-collapse">
+            <table className="w-full text-xs text-left border-collapse border border-gray-200">
               <thead className="bg-slate-50 text-gray-500 font-bold border-b border-gray-200">
+                {/* Active Centered Date Subheader */}
                 <tr>
-                  <th className="px-4 py-3">Employee</th>
-                  <th className="px-4 py-3">Check In</th>
-                  <th className="px-4 py-3">Check Out</th>
-                  <th className="px-4 py-3">Work Hours (net)</th>
-                  <th className="px-4 py-3">Extra Hours</th>
+                  <th colSpan={5} className="px-4 py-2.5 text-center text-xs font-bold text-gray-700 border-r border-b border-gray-200 font-mono">
+                    {formatAdminDate(filterDate)}
+                  </th>
+                </tr>
+                <tr>
+                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Emp</th>
+                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check In</th>
+                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check Out</th>
+                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Work Hours</th>
+                  <th className="px-4 py-2.5 border-b border-gray-200 bg-slate-50">Extra hours</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 font-semibold">
+              <tbody className="font-semibold bg-white">
                 {filteredEmployees.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-gray-400 font-medium bg-white">
+                    <td colSpan={5} className="p-8 text-center text-gray-400 font-medium border-b border-gray-200 bg-white">
                       No employees match your search query.
                     </td>
                   </tr>
@@ -237,7 +235,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
                     return (
                       <tr key={emp.id} className="hover:bg-slate-50/50 bg-white transition-colors">
-                        <td className="px-4 py-3.5 flex items-center gap-3">
+                        <td className="px-4 py-3 border-r border-b border-gray-200 flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full bg-[#604058]/10 text-[#604058] flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0">
                             {emp.avatar ? (
                               <img src={emp.avatar} alt="Profile" className="w-full h-full object-cover" />
@@ -250,16 +248,16 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             <div className="text-[10px] text-gray-450 font-mono leading-none">{emp.loginId}</div>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 text-gray-700 font-mono">
-                          {dayLog ? dayLog.checkIn : <span className="text-gray-400 font-sans font-medium">Not Checked In</span>}
+                        <td className="px-4 py-3.5 border-r border-b border-gray-200 text-gray-750 font-mono">
+                          {dayLog ? dayLog.checkIn.replace(/ AM| PM/g, '').substring(0, 5) : <span className="text-gray-400 font-sans font-medium">--</span>}
                         </td>
-                        <td className="px-4 py-3.5 text-gray-700 font-mono">
-                          {dayLog ? (dayLog.checkOut || <span className="text-emerald-600 font-sans font-bold">Active</span>) : '--'}
+                        <td className="px-4 py-3.5 border-r border-b border-gray-200 text-gray-750 font-mono">
+                          {dayLog ? (dayLog.checkOut ? dayLog.checkOut.replace(/ AM| PM/g, '').substring(0, 5) : <span className="text-emerald-600 font-sans font-bold">Active</span>) : '--'}
                         </td>
-                        <td className="px-4 py-3.5 text-gray-900 font-mono font-bold">
+                        <td className="px-4 py-3.5 border-r border-b border-gray-200 text-gray-900 font-mono font-bold">
                           {times.workStr}
                         </td>
-                        <td className="px-4 py-3.5 text-right pr-6 font-mono text-[#604058] font-bold">
+                        <td className="px-4 py-3.5 border-b border-gray-200 font-mono text-gray-800 font-bold">
                           {times.extraStr}
                         </td>
                       </tr>
@@ -286,24 +284,29 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1 shrink-0 shadow-sm">
               <button
                 onClick={() => changeMonth(-1)}
-                className="p-1 hover:bg-gray-200 rounded text-gray-650 transition-colors"
-                title="Previous Month"
+                className="px-2 py-0.5 hover:bg-gray-200 rounded text-gray-700 transition-colors font-bold text-xs"
               >
-                <ChevronLeft className="w-4 h-4" />
+                &lt;-
+              </button>
+              <button
+                onClick={() => changeMonth(1)}
+                className="px-2 py-0.5 hover:bg-gray-200 rounded text-gray-700 transition-colors font-bold text-xs"
+              >
+                -&gt;
               </button>
               
               <select
-                className="bg-transparent text-xs font-bold text-gray-700 px-2 py-0.5 border-none outline-none cursor-pointer focus:ring-0"
+                className="bg-transparent text-xs font-bold text-gray-700 px-2 py-0.5 border-none outline-none focus:ring-0 cursor-pointer"
                 value={filterMonth}
                 onChange={(e) => setFilterMonth(Number(e.target.value))}
               >
                 {MONTH_NAMES.map((name, index) => (
-                  <option key={index} value={index}>{name.substring(0, 3)}</option>
+                  <option key={index} value={index}>{name.substring(0, 3)} v</option>
                 ))}
               </select>
 
               <select
-                className="bg-transparent text-xs font-bold text-gray-700 px-2 py-0.5 border-none outline-none cursor-pointer focus:ring-0"
+                className="bg-transparent text-xs font-bold text-gray-700 px-2 py-0.5 border-none outline-none focus:ring-0 cursor-pointer"
                 value={filterYear}
                 onChange={(e) => setFilterYear(Number(e.target.value))}
               >
@@ -311,29 +314,21 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                   <option key={yr} value={yr}>{yr}</option>
                 ))}
               </select>
-
-              <button
-                onClick={() => changeMonth(1)}
-                className="p-1 hover:bg-gray-200 rounded text-gray-650 transition-colors"
-                title="Next Month"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
             </div>
 
             {/* Right: Summary KPIs (Same Line) */}
             <div className="flex flex-wrap items-center gap-3">
-              <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
+              <div className="bg-slate-50 border border-gray-200 rounded-lg px-3 py-1.5 flex items-center gap-2 shadow-sm">
                 <span className="text-[10px] uppercase font-bold text-gray-400">Count of days present</span>
                 <span className="text-xs font-extrabold text-gray-800 font-mono">{daysPresentCount}</span>
               </div>
 
-              <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
-                <span className="text-[10px] uppercase font-bold text-gray-400">Leave count</span>
+              <div className="bg-slate-50 border border-gray-200 rounded-lg px-3 py-1.5 flex items-center gap-2 shadow-sm">
+                <span className="text-[10px] uppercase font-bold text-gray-400">Leaves count</span>
                 <span className="text-xs font-extrabold text-gray-800 font-mono">{leaveDaysCount}</span>
               </div>
 
-              <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
+              <div className="bg-slate-50 border border-gray-200 rounded-lg px-3 py-1.5 flex items-center gap-2 shadow-sm">
                 <span className="text-[10px] uppercase font-bold text-gray-400">Total working days</span>
                 <span className="text-xs font-extrabold text-gray-800 font-mono">{totalWorkingDaysCount}</span>
               </div>
@@ -343,17 +338,23 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
           {/* Calendar List Table */}
           <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-            <table className="w-full text-xs text-left border-collapse">
+            <table className="w-full text-xs text-left border-collapse border border-gray-200">
               <thead className="bg-slate-50 text-gray-500 font-bold border-b border-gray-200">
+                {/* Active Date centered header row */}
                 <tr>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Check In</th>
-                  <th className="px-4 py-3">Check Out</th>
-                  <th className="px-4 py-3">Work Hours (net)</th>
-                  <th className="px-4 py-3">Extra Hours</th>
+                  <th colSpan={5} className="px-4 py-2.5 text-center text-xs font-bold text-gray-700 border-r border-b border-gray-200 font-mono">
+                    {MONTH_NAMES[filterMonth]} {filterYear}
+                  </th>
+                </tr>
+                <tr>
+                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Date</th>
+                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check In</th>
+                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Check Out</th>
+                  <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Work Hours</th>
+                  <th className="px-4 py-2.5 border-b border-gray-200 bg-slate-50">Extra hours</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 font-semibold bg-white">
+              <tbody className="font-semibold bg-white">
                 {calendarDays.map((dateObj, idx) => {
                   const day = dateObj.getDay();
                   const isWeekend = day === 0 || day === 6;
@@ -373,24 +374,24 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     <tr 
                       key={idx} 
                       className={`hover:bg-slate-50/50 transition-colors ${
-                        isWeekend ? 'bg-slate-50/30 text-gray-400' : 'text-gray-700'
+                        isWeekend ? 'bg-slate-55/30 text-gray-400' : 'text-gray-700'
                       }`}
                     >
-                      <td className="px-4 py-3 font-mono">
+                      <td className="px-4 py-3 border-r border-b border-gray-200 font-mono">
                         {dateObj.toLocaleDateString('en-GB')}
                         {isWeekend && <span className="text-[9px] text-gray-400 font-bold uppercase ml-2 bg-gray-100 border border-gray-200 px-1 rounded">Weekend</span>}
                         {hasApprovedLeave && !isWeekend && <span className="text-[9px] text-blue-600 font-bold uppercase ml-2 bg-blue-50 border border-blue-100 px-1 rounded">Paid Leave</span>}
                       </td>
-                      <td className="px-4 py-3 font-mono">
-                        {dayLog ? dayLog.checkIn : isWeekend ? '--' : hasApprovedLeave ? '--' : <span className="text-red-400 font-sans font-medium">Absent / Missing</span>}
+                      <td className="px-4 py-3 border-r border-b border-gray-200 font-mono text-gray-750">
+                        {dayLog ? dayLog.checkIn.replace(/ AM| PM/g, '').substring(0, 5) : isWeekend ? '--' : hasApprovedLeave ? '--' : <span className="text-red-400 font-sans font-medium">Absent</span>}
                       </td>
-                      <td className="px-4 py-3 font-mono">
-                        {dayLog ? (dayLog.checkOut || <span className="text-emerald-600 font-sans font-bold">Active</span>) : '--'}
+                      <td className="px-4 py-3 border-r border-b border-gray-200 font-mono text-gray-750">
+                        {dayLog ? (dayLog.checkOut ? dayLog.checkOut.replace(/ AM| PM/g, '').substring(0, 5) : <span className="text-emerald-600 font-sans font-bold">Active</span>) : '--'}
                       </td>
-                      <td className="px-4 py-3 font-mono font-bold text-gray-900">
+                      <td className="px-4 py-3 border-r border-b border-gray-200 font-mono font-bold text-gray-900">
                         {times.workStr}
                       </td>
-                      <td className="px-4 py-3 font-mono font-bold text-[#604058]">
+                      <td className="px-4 py-3 border-b border-gray-200 font-mono font-bold text-gray-800">
                         {times.extraStr}
                       </td>
                     </tr>
