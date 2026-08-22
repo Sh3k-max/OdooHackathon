@@ -123,6 +123,9 @@ export const SignupCard: React.FC<SignupCardProps> = ({
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
             />
+            <p className="text-[9px] text-gray-400 mt-1 font-medium leading-none">
+              Logo should be horizontal (e.g. 200x50px, matching default Odoo layout).
+            </p>
           </div>
 
           <div

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, UserPlus, Users, Search, ClipboardList, Calendar, Play, Square, User, ShieldCheck, ChevronDown, LayoutDashboard } from 'lucide-react';
+import { LogOut, UserPlus, Users, Search, ClipboardList, Calendar, Play, Square, User, ShieldCheck, ChevronDown } from 'lucide-react';
 import type { Company, Employee, AttendanceRecord, TimeOffRequest } from '../types';
 import { EmployeeCard } from './EmployeeCard';
 import { EmployeeDetailModal } from './EmployeeDetailModal';
@@ -25,9 +25,28 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onUpdateEmployee,
   onLogOut,
 }) => {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'employees' | 'attendance' | 'timeoff'>(
-    currentSession.role === 'employee' ? 'dashboard' : 'employees'
-  );
+  // Find current logged-in employee record for Profile view
+  const currentEmployeeRecord: Employee = employees.find(
+    (emp) => emp.id === currentSession.id || emp.loginId === currentSession.id
+  ) || {
+    id: currentSession.id,
+    loginId: currentSession.id,
+    firstName: currentSession.name.split(' ')[0] || 'User',
+    lastName: currentSession.name.split(' ')[1] || 'HR',
+    email: 'admin@odooindia.com',
+    phone: '+91 99999 88888',
+    yearOfJoining: 2026,
+    serialNo: 0,
+    status: 'present' as const,
+    attendanceStatus: 'checked_in' as const,
+    password: '',
+    isTempPassword: false,
+    companyId: companies[0]?.id || 'demo-company-id',
+  };
+
+  const activeCompany = companies.find(c => c.id === currentEmployeeRecord.companyId) || companies[0] || { id: 'demo-company-id', name: 'Odoo India', logo: '' };
+
+  const [activeTab, setActiveTab] = useState<'employees' | 'attendance' | 'timeoff'>('employees');
   
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,8 +67,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Local storage states
   const [logs, setLogs] = useState<AttendanceRecord[]>([]);
   const [timeOffRequests, setTimeOffRequests] = useState<TimeOffRequest[]>([]);
-
-  const activeCompany = companies[0] || { id: 'demo-company-id', name: 'Odoo India', logo: '' };
 
   useEffect(() => {
     setLogs(getAttendanceLogs());
@@ -179,25 +196,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Find current logged-in employee record for Profile view
-  const currentEmployeeRecord: Employee = employees.find(
-    (emp) => emp.id === currentSession.id || emp.loginId === currentSession.id
-  ) || {
-    id: currentSession.id,
-    loginId: currentSession.id,
-    firstName: currentSession.name.split(' ')[0] || 'User',
-    lastName: currentSession.name.split(' ')[1] || 'HR',
-    email: 'admin@odooindia.com',
-    phone: '+91 99999 88888',
-    yearOfJoining: 2026,
-    serialNo: 0,
-    status: 'present' as const,
-    attendanceStatus: 'checked_in' as const,
-    password: '',
-    isTempPassword: false,
-    companyId: activeCompany.id,
-  };
-
   return (
     <div className="w-full min-h-screen flex flex-col bg-white overflow-hidden">
       
@@ -208,24 +206,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2">
             {activeCompany.logo ? (
-              <img src={activeCompany.logo} alt="Logo" className="h-6 w-auto object-contain" />
+              <img src={activeCompany.logo} alt="Logo" className="h-8 w-auto object-contain" />
             ) : (
               <img src="/logo.png" alt="Odoo Logo" className="h-8 w-auto object-contain" />
             )}
           </div>
 
           <nav className="flex items-center gap-1">
-            <button
-              onClick={() => setActiveTab('dashboard')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'dashboard'
-                  ? 'bg-[#604058]/10 text-[#604058]'
-                  : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              Dashboard
-            </button>
             <button
               onClick={() => setActiveTab('employees')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
@@ -353,181 +340,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* 2. Main Content Tabs Rendering */}
       <main className="flex-1 p-6 bg-white overflow-y-auto">
         
-        {/* Tab 0: Dashboard Summary Overview */}
-        {activeTab === 'dashboard' && (
-          <div className="space-y-6 animate-fadeIn text-left">
-            <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-              <LayoutDashboard className="w-5 h-5 text-[#604058]" />
-              <h2 className="font-extrabold text-gray-900 text-base tracking-tight">Dashboard Overview</h2>
-            </div>
-
-            {/* A. Standalone Quick-Access Cards Grid (2x2 Layout) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-              
-              {/* Card A: My Profile */}
-              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
-                <div className="space-y-2">
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block">My Profile</span>
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-full bg-[#604058]/10 text-[#604058] flex items-center justify-center font-bold text-xs overflow-hidden shrink-0">
-                      {currentEmployeeRecord.avatar ? (
-                        <img src={currentEmployeeRecord.avatar} alt="Profile" className="w-full h-full object-cover" />
-                      ) : (
-                        <span>{currentEmployeeRecord.firstName ? currentEmployeeRecord.firstName.substring(0, 1) : 'U'}{currentEmployeeRecord.lastName ? currentEmployeeRecord.lastName.substring(0, 1) : 'P'}</span>
-                      )}
-                    </div>
-                    <div className="min-w-0 leading-tight">
-                      <h4 className="text-xs font-bold text-gray-850 truncate">{currentEmployeeRecord.firstName} {currentEmployeeRecord.lastName}</h4>
-                      <p className="text-[9px] text-gray-400 truncate">{currentSession.role === 'hr' ? 'HR Manager' : 'Employee'}</p>
-                    </div>
-                  </div>
-                  <div className="text-[10px] font-semibold text-gray-500 space-y-0.5 pt-1">
-                    <div>Dept: <span className="text-gray-700 font-bold">{currentEmployeeRecord.department || 'R&D / Customization'}</span></div>
-                    <div>Location: <span className="text-gray-700 font-bold">{currentEmployeeRecord.location || 'Gandhinagar, India'}</span></div>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setShowMyProfileModal(true)}
-                  className="w-full py-1.5 bg-slate-50 border border-gray-200 hover:bg-slate-100 text-gray-700 text-[10px] font-bold rounded-lg transition-colors text-center uppercase tracking-wider"
-                >
-                  View Profile Details
-                </button>
-              </div>
-
-              {/* Card B: Attendance Check */}
-              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
-                <div className="space-y-2">
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Attendance Check</span>
-                  <div className="text-[11px] font-bold text-gray-800 flex items-center gap-1.5 leading-none">
-                    <span className={`w-2 h-2 rounded-full ${isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
-                    <span>{isCheckedIn ? 'Status: Active Check-In' : 'Status: Checked Out'}</span>
-                  </div>
-                  <div className="text-[10px] font-semibold text-gray-500 space-y-0.5 pt-1 leading-normal">
-                    <div>Today: <span className="text-gray-700 font-bold">{new Date().toLocaleDateString('en-GB')}</span></div>
-                    <div>Check-In: <span className="text-gray-750 font-bold font-mono">{isCheckedIn ? checkInTimeStr : '--:--'}</span></div>
-                    <div>Present Days: <span className="text-gray-750 font-bold font-mono">
-                      {(() => {
-                        const currYear = new Date().getFullYear();
-                        const currMonth = new Date().getMonth();
-                        const employeeLogsForMonth = logs.filter(log => {
-                          const logDate = new Date(log.date);
-                          return log.employeeId === currentSession.id &&
-                            logDate.getFullYear() === currYear &&
-                            logDate.getMonth() === currMonth;
-                        });
-                        let score = 0;
-                        employeeLogsForMonth.forEach(log => {
-                          if (log.checkOut) {
-                            try {
-                              const start = new Date(`${log.date} ${log.checkIn}`);
-                              const end = new Date(`${log.date} ${log.checkOut}`);
-                              if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
-                                const diffMs = end.getTime() - start.getTime();
-                                const elapsedMins = Math.floor(diffMs / 60000);
-                                const breakMins = (currentEmployeeRecord.salaryInfo?.breakTime || 1) * 60;
-                                const netMins = Math.max(0, elapsedMins - breakMins);
-                                if (netMins > 0 && netMins < 300) {
-                                  score += 0.5;
-                                  return;
-                                }
-                              }
-                            } catch {}
-                          }
-                          score += 1;
-                        });
-                        return score;
-                      })()} Days Present
-                    </span></div>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setActiveTab('attendance')}
-                  className="w-full py-1.5 bg-[#604058]/5 hover:bg-[#604058]/10 text-[#604058] text-[10px] font-bold rounded-lg transition-colors text-center uppercase tracking-wider"
-                >
-                  Open Timeline
-                </button>
-              </div>
-
-              {/* Card C: Leave Summary */}
-              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
-                <div className="space-y-1.5">
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Leave Summary</span>
-                  <div className="space-y-1 text-[10px] font-semibold text-gray-500">
-                    <div className="flex justify-between items-center">
-                      <span>Paid Leaves Available:</span>
-                      <span className="font-mono text-gray-800 font-bold">24.00 Days</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span>Sick Leaves Available:</span>
-                      <span className="font-mono text-gray-800 font-bold">07.00 Days</span>
-                    </div>
-                    <div className="flex justify-between items-center pt-0.5 border-t border-gray-100 mt-1">
-                      <span>Pending Leave Requests:</span>
-                      <span className="font-mono text-[#604058] font-bold">
-                        {timeOffRequests.filter(req => req.employeeId === currentSession.id && req.status === 'pending').length} Requests
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setActiveTab('timeoff')}
-                  className="w-full py-1.5 bg-[#604058] hover:bg-[#4d3346] text-white text-[10px] font-bold rounded-lg transition-colors text-center uppercase tracking-wider"
-                >
-                  Apply for Time Off
-                </button>
-              </div>
-
-              {/* Card D: Alert Feed & Activities */}
-              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
-                <div className="space-y-2 min-h-0 flex-1 flex flex-col">
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block shrink-0">Alert Feed & Activities</span>
-                  
-                  <div className="divide-y divide-gray-150 text-[10px] font-semibold text-gray-600 overflow-y-auto pr-1 flex-1">
-                    {/* Row 1: Attendance Status Alert */}
-                    <div className="flex gap-2 py-2 items-center leading-tight">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
-                      <div className="min-w-0">
-                        <span className="text-[10px] font-bold text-gray-800">Attendance:</span>{' '}
-                        <span className="text-gray-405">{isCheckedIn ? `Checked In (${checkInTimeStr})` : 'Checked Out'}</span>
-                      </div>
-                    </div>
-
-                    {/* Row 2: Leave Request alerts */}
-                    <div className="flex gap-2 py-2 items-center leading-tight">
-                      <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
-                      <div className="min-w-0 truncate">
-                        <span className="text-[10px] font-bold text-gray-800">Leaves:</span>{' '}
-                        <span className="text-gray-405">
-                          {timeOffRequests.filter(req => req.employeeId === currentSession.id).length > 0 ? (
-                            `Active is ${timeOffRequests.filter(req => req.employeeId === currentSession.id)[0].status.toUpperCase()}`
-                          ) : (
-                            'No pending leaves'
-                          )}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Row 3: Public Holiday Alert */}
-                    <div className="flex gap-2 py-2 items-center leading-tight">
-                      <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[10px] font-bold text-gray-800">Holiday:</span>{' '}
-                        <span className="text-gray-405">Kite Festival (Jan 14)</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[9px] text-gray-400 font-bold uppercase select-none leading-none shrink-0 pt-1.5">
-                  <span>Live Activity logs</span>
-                  <span className="text-[8px] font-mono text-gray-300">Sync Active</span>
-                </div>
-              </div>
-
-            </div>
-
-          </div>
-        )}
-
         {/* Tab 1: Employees Directory */}
         {activeTab === 'employees' && (
           <div className="space-y-4">
@@ -569,7 +381,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 No matching employee records found.
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 max-w-7xl">
                 {filteredEmployees.map((emp) => (
                   <EmployeeCard
                     key={emp.id}

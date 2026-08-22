@@ -11,7 +11,7 @@ export const EmployeeCard: React.FC<EmployeeCardProps> = ({ employee, onClick })
   return (
     <div 
       onClick={onClick}
-      className="w-full h-[155px] bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-[#604058]/30 transition-all cursor-pointer relative flex flex-col justify-between group text-left"
+      className="w-full max-w-[260px] h-[155px] bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-[#604058]/30 transition-all cursor-pointer relative flex flex-col justify-between group text-left"
     >
       {/* Top right status indicators */}
       <div className="absolute top-3.5 right-3.5 z-10">
