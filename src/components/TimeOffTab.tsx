@@ -458,26 +458,26 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
                 <h4 className="text-xs font-bold text-gray-800 border-b border-gray-100 pb-1.5 uppercase tracking-wider font-mono">Public Holidays</h4>
                 
                 <div className="space-y-2 text-xs font-medium text-gray-700 max-h-[300px] overflow-y-auto pr-1">
-                  {[
-                    { date: 'Jan 14, 2026', name: 'Kite Festival', bold: false },
-                    { date: 'Jan 26, 2026', name: 'Republic Day', bold: false },
-                    { date: 'Mar 4, 2026', name: 'Dhuleti', bold: false },
-                    { date: 'Aug 15, 2026', name: 'Independence Day', bold: true },
-                    { date: 'Aug 28, 2026', name: 'Rakhi', bold: true },
-                    { date: 'Oct 2, 2026', name: 'Gandhi Jayanti', bold: true },
-                    { date: 'Nov 8, 2026', name: 'Diwali', bold: true },
-                    { date: 'Nov 10, 2026', name: 'New Year', bold: true },
-                    { date: 'Nov 11, 2026', name: 'Bhai Duj', bold: true },
-                  ].map((holiday, idx) => (
-                    <div key={idx} className={holiday.bold ? 'font-bold' : ''}>
-                      {holiday.date} : {holiday.name}
-                    </div>
-                  ))}
-                </div>
+                {[
+                  { date: 'Jan 14, 2026', name: 'Kite Festival' },
+                  { date: 'Jan 26, 2026', name: 'Republic Day' },
+                  { date: 'Mar 4, 2026', name: 'Dhuleti' },
+                  { date: 'Aug 15, 2026', name: 'Independence Day' },
+                  { date: 'Aug 28, 2026', name: 'Rakhi' },
+                  { date: 'Oct 2, 2026', name: 'Gandhi Jayanti' },
+                  { date: 'Nov 8, 2026', name: 'Diwali' },
+                  { date: 'Nov 10, 2026', name: 'New Year' },
+                  { date: 'Nov 11, 2026', name: 'Bhai Duj' },
+                ].map((holiday, idx) => (
+                  <div key={idx} className="text-gray-700 font-medium">
+                    {holiday.date} : {holiday.name}
+                  </div>
+                ))}
               </div>
-
             </div>
+
           </div>
+        </div>
 
         </div>
       )}
