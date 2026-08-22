@@ -206,17 +206,29 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
             }
 
             const handleDayClick = () => {
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              if (dateObj < today) {
+                return; // ignore past dates
+              }
+
               const localDateStr = dateObj.toLocaleDateString('en-CA');
               setStartDate(localDateStr);
               setEndDate(localDateStr);
               setShowRequestModal(true);
             };
 
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const isPast = dateObj < today;
+
             return (
               <div 
                 key={dayNum} 
                 onClick={handleDayClick}
-                className={`py-0.5 flex items-center justify-center cursor-pointer select-none transition-all ${bgClass}`}
+                className={`py-0.5 flex items-center justify-center select-none transition-all ${bgClass} ${
+                  isPast ? 'cursor-default opacity-85' : 'cursor-pointer hover:bg-[#a040a0]/10 hover:scale-105'
+                }`}
                 title={titleText}
               >
                 {dayNum}
@@ -273,8 +285,8 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
       {/* Availability Summary Cards & Action Bar */}
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
         
-        {/* Left: NEW request trigger & search */}
-        <div className="flex items-center gap-3 w-full md:w-auto">
+        {/* Left: NEW request trigger & availability summary indicators aligned next to it */}
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <button
             onClick={() => setShowRequestModal(true)}
             className="px-4 py-2 bg-[#a040a0] hover:bg-[#853485] text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm uppercase tracking-wider"
@@ -283,32 +295,32 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
             NEW
           </button>
 
-          {isHR && (
-            <div className="relative w-full sm:max-w-xs">
-              <input
-                type="text"
-                placeholder="Searchbar"
-                className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#604058]"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <Search className="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-gray-750">
+            <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-4 py-1.5 text-center shadow-sm">
+              <span className="text-[10px] text-gray-400 block mb-0.5 uppercase tracking-wide">Paid time off</span>
+              <span className="text-gray-800 font-extrabold font-mono">{available.paid.toString().padStart(2, '0')} Days Available</span>
             </div>
-          )}
-        </div>
 
-        {/* Right: Availability summary indicators */}
-        <div className="flex items-center gap-4 text-xs font-bold text-gray-750">
-          <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-4 py-2 text-center shadow-sm">
-            <span className="text-[10px] text-gray-400 block mb-0.5 uppercase tracking-wide">Paid time off</span>
-            <span className="text-gray-800 font-extrabold font-mono">{available.paid.toString().padStart(2, '0')} Days Available</span>
-          </div>
-
-          <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-4 py-2 text-center shadow-sm">
-            <span className="text-[10px] text-gray-400 block mb-0.5 uppercase tracking-wide">Sick time off</span>
-            <span className="text-gray-800 font-extrabold font-mono">{available.sick.toString().padStart(2, '0')} Days Available</span>
+            <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-4 py-1.5 text-center shadow-sm">
+              <span className="text-[10px] text-gray-400 block mb-0.5 uppercase tracking-wide">Sick time off</span>
+              <span className="text-gray-800 font-extrabold font-mono">{available.sick.toString().padStart(2, '0')} Days Available</span>
+            </div>
           </div>
         </div>
+
+        {/* Right: Search Bar (Admin View Only) */}
+        {isHR && (
+          <div className="relative w-full sm:max-w-xs ml-auto">
+            <input
+              type="text"
+              placeholder="Searchbar"
+              className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#604058]"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <Search className="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          </div>
+        )}
 
       </div>
 
@@ -415,51 +427,56 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
             </div>
           </div>
 
-          {/* Right 3-Cols: Legend & Public Holidays Lists */}
-          <div className="lg:col-span-3 space-y-6">
-            
-            {/* Legend Box */}
-            <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-3 shadow-sm text-left">
-              <h4 className="text-xs font-bold text-gray-800 border-b border-gray-100 pb-1.5 uppercase tracking-wider font-mono">Legend</h4>
-              <div className="space-y-2 text-xs font-semibold text-gray-700">
-                <div className="flex items-center gap-2">
-                  <span className="inline-block w-4 h-3 bg-[#a040a0]"></span>
-                  <span>Validated</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="inline-block w-4 h-3 bg-[#a040a0]/30 border border-dashed border-[#a040a0]"></span>
-                  <span>To Approve</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-gray-600 text-sm ml-0.5 mr-2">-</span>
-                  <span>Refused</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Public Holidays Box */}
-            <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-3 shadow-sm text-left">
-              <h4 className="text-xs font-bold text-gray-800 border-b border-gray-100 pb-1.5 uppercase tracking-wider font-mono">Public Holidays</h4>
+          {/* Right 3-Cols: Combined Legend & Public Holidays List (Same Card) */}
+          <div className="lg:col-span-3">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 space-y-5 shadow-sm text-left">
               
-              <div className="space-y-2 text-xs font-medium text-gray-700 max-h-[300px] overflow-y-auto pr-1">
-                {[
-                  { date: 'Jan 14, 2026', name: 'Kite Festival', bold: false },
-                  { date: 'Jan 26, 2026', name: 'Republic Day', bold: false },
-                  { date: 'Mar 4, 2026', name: 'Dhuleti', bold: false },
-                  { date: 'Aug 15, 2026', name: 'Independence Day', bold: true },
-                  { date: 'Aug 28, 2026', name: 'Rakhi', bold: true },
-                  { date: 'Oct 2, 2026', name: 'Gandhi Jayanti', bold: true },
-                  { date: 'Nov 8, 2026', name: 'Diwali', bold: true },
-                  { date: 'Nov 10, 2026', name: 'New Year', bold: true },
-                  { date: 'Nov 11, 2026', name: 'Bhai Duj', bold: true },
-                ].map((holiday, idx) => (
-                  <div key={idx} className={holiday.bold ? 'font-bold' : ''}>
-                    {holiday.date} : {holiday.name}
+              {/* Legend Section */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold text-gray-800 border-b border-gray-100 pb-1.5 uppercase tracking-wider font-mono">Legend</h4>
+                <div className="space-y-2 text-xs font-semibold text-gray-700">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block w-4 h-3 bg-[#a040a0]"></span>
+                    <span>Validated</span>
                   </div>
-                ))}
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block w-4 h-3 bg-[#a040a0]/30 border border-dashed border-[#a040a0]"></span>
+                    <span>To Approve</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-gray-600 text-sm ml-0.5 mr-2">-</span>
+                    <span>Refused</span>
+                  </div>
+                </div>
               </div>
-            </div>
 
+              {/* Divider */}
+              <div className="border-t border-gray-100" />
+
+              {/* Public Holidays Section */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold text-gray-800 border-b border-gray-100 pb-1.5 uppercase tracking-wider font-mono">Public Holidays</h4>
+                
+                <div className="space-y-2 text-xs font-medium text-gray-700 max-h-[300px] overflow-y-auto pr-1">
+                  {[
+                    { date: 'Jan 14, 2026', name: 'Kite Festival', bold: false },
+                    { date: 'Jan 26, 2026', name: 'Republic Day', bold: false },
+                    { date: 'Mar 4, 2026', name: 'Dhuleti', bold: false },
+                    { date: 'Aug 15, 2026', name: 'Independence Day', bold: true },
+                    { date: 'Aug 28, 2026', name: 'Rakhi', bold: true },
+                    { date: 'Oct 2, 2026', name: 'Gandhi Jayanti', bold: true },
+                    { date: 'Nov 8, 2026', name: 'Diwali', bold: true },
+                    { date: 'Nov 10, 2026', name: 'New Year', bold: true },
+                    { date: 'Nov 11, 2026', name: 'Bhai Duj', bold: true },
+                  ].map((holiday, idx) => (
+                    <div key={idx} className={holiday.bold ? 'font-bold' : ''}>
+                      {holiday.date} : {holiday.name}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+            </div>
           </div>
 
         </div>
