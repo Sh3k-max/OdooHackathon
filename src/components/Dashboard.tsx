@@ -27,8 +27,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onUpdateEmployee,
   onLogOut,
 }) => {
+  // Find current logged-in employee record for Profile view
+  const currentEmployeeRecord: Employee = employees.find(
+    (emp) => emp.id === currentSession.id || emp.loginId === currentSession.id
+  ) || {
+    id: currentSession.id,
+    loginId: currentSession.id,
+    firstName: currentSession.name.split(' ')[0] || 'User',
+    lastName: currentSession.name.split(' ')[1] || 'HR',
+    email: 'admin@odooindia.com',
+    phone: '+91 99999 88888',
+    yearOfJoining: 2026,
+    serialNo: 0,
+    status: 'present' as const,
+    attendanceStatus: 'checked_in' as const,
+    password: '',
+    isTempPassword: false,
+    companyId: companies[0]?.id || 'demo-company-id',
+  };
+
+  const activeCompany = companies.find(c => c.id === currentEmployeeRecord.companyId) || companies[0] || { id: 'demo-company-id', name: 'Odoo India', logo: '' };
+
   const [activeTab, setActiveTab] = useState<'employees' | 'attendance' | 'timeoff'>('employees');
-  
+
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -50,8 +71,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [logs, setLogs] = useState<AttendanceRecord[]>([]);
   const [timeOffRequests, setTimeOffRequests] = useState<TimeOffRequest[]>([]);
   const [isBackendOnline, setIsBackendOnline] = useState<boolean>(true);
-
-  const activeCompany = companies[0] || { id: 'demo-company-id', name: 'Odoo India', logo: '' };
 
   useEffect(() => {
     // Initial fetch logs & timeoff
@@ -156,10 +175,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
       }
     } else {
       // Check Out
-      try {
-        const res = await attendanceAPI.checkOut({
-          employeeId: currentSession.id,
-          recordId: currentRecordId || undefined,
+      if (currentRecordId) {
+        const checkInRecord = logs.find(log => log.id === currentRecordId);
+
+        const updatedLogs = logs.map((log) => {
+          if (log.id === currentRecordId) {
+            // Calculate hours worked
+            let workingHours = '0h 0m';
+            if (checkInRecord) {
+              const start = new Date(`${log.date} ${log.checkIn}`);
+              const end = new Date(`${dateStr} ${timeStr}`);
+              const diffMs = end.getTime() - start.getTime();
+              const diffHrs = Math.floor(diffMs / 3600000);
+              const diffMins = Math.floor((diffMs % 3600000) / 60000);
+              workingHours = `${diffHrs}h ${diffMins}m`;
+            }
+
+            return {
+              ...log,
+              checkOut: timeStr,
+              workingHours: workingHours,
+            };
+          }
+          return log;
         });
 
         if (res.record) {
@@ -246,13 +284,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
-  const handleApproveTimeOffRequest = async (id: string, status: 'approved' | 'rejected') => {
-    try {
-      await timeoffAPI.updateStatus(id, status);
-    } catch (err) {
-      console.warn('API timeoff status fallback:', err);
-    }
-
+  const handleApproveTimeOffRequest = (id: string, status: 'approved' | 'rejected', adminComment?: string) => {
     const updated = timeOffRequests.map((req) => {
       if (req.id === id) {
         if (status === 'approved') {
@@ -260,7 +292,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         } else if (status === 'rejected') {
           updateEmployeeStatus(req.employeeId, 'present');
         }
-        return { ...req, status };
+        return { ...req, status, adminComment };
       }
       return req;
     });
@@ -275,35 +307,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
     (emp.department && emp.department.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  // Find current logged-in employee record for Profile view
-  const currentEmployeeRecord = employees.find(
-    (emp) => emp.id === currentSession.id || emp.loginId === currentSession.id
-  ) || {
-    id: currentSession.id,
-    loginId: currentSession.id,
-    firstName: currentSession.name.split(' ')[0] || 'User',
-    lastName: currentSession.name.split(' ')[1] || 'HR',
-    email: 'admin@odooindia.com',
-    phone: '+91 99999 88888',
-    yearOfJoining: 2026,
-    status: 'present' as const,
-    attendanceStatus: 'checked_in' as const,
-    password: '',
-    isTempPassword: false,
-    companyId: activeCompany.id,
-  };
-
   return (
     <div className="w-full min-h-screen flex flex-col bg-white overflow-hidden">
-      
+
       {/* 1. Header Navigation Bar */}
-      <header className="px-6 py-3.5 bg-gray-50 border-b border-gray-200 flex justify-between items-center relative select-none">
-        
+      <header className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center relative select-none">
+
         {/* Logo and Menu Tabs */}
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2">
             {activeCompany.logo ? (
-              <img src={activeCompany.logo} alt="Logo" className="h-6 w-auto object-contain" />
+              <img src={activeCompany.logo} alt="Logo" className="h-8 w-auto object-contain" />
             ) : (
               <img src="/logo.png" alt="Odoo Logo" className="h-8 w-auto object-contain" />
             )}
@@ -312,33 +326,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <nav className="flex items-center gap-1">
             <button
               onClick={() => setActiveTab('employees')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'employees'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === 'employees'
                   ? 'bg-[#604058]/10 text-[#604058]'
                   : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-              }`}
+                }`}
             >
               <Users className="w-4 h-4" />
               Employees
             </button>
             <button
               onClick={() => setActiveTab('attendance')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'attendance'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === 'attendance'
                   ? 'bg-[#604058]/10 text-[#604058]'
                   : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-              }`}
+                }`}
             >
               <ClipboardList className="w-4 h-4" />
               Attendance
             </button>
             <button
               onClick={() => setActiveTab('timeoff')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'timeoff'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === 'timeoff'
                   ? 'bg-[#604058]/10 text-[#604058]'
                   : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-              }`}
+                }`}
             >
               <Calendar className="w-4 h-4" />
               Time Off
@@ -346,49 +357,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </nav>
         </div>
 
-        {/* Right Section: Status, Audit Logs, Check-in, Profile */}
-        <div className="flex items-center gap-3">
-          
-          {/* Backend Online Status Pill */}
-          <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border shadow-xs ${
-            isBackendOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
-          }`}>
-            <span className={`w-2 h-2 rounded-full ${isBackendOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-            <span>{isBackendOnline ? 'Backend API Active (Port 5000)' : 'Standalone Local Mode'}</span>
-          </div>
-
-          {/* HR Admin Security Audit Button */}
-          {currentSession.role === 'hr' && (
-            <button
-              onClick={() => setShowAuditLogsModal(true)}
-              className="px-2.5 py-1.5 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-[#604058] text-[11px] font-bold transition-all flex items-center gap-1.5 shadow-xs"
-              title="View Security & Authentication Audit Logs"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Security Audit Logs</span>
-            </button>
-          )}
+        {/* Check In / Check Out Systray & Profile Dropdown */}
+        <div className="flex items-center gap-4">
 
           {/* Systray Check In Check Out Widget */}
           <div className="flex items-center gap-2 px-3 py-1 bg-white border border-gray-200 rounded-lg shadow-sm">
             <div
-              className={`w-2.5 h-2.5 rounded-full border border-white shadow-sm transition-all duration-300 ${
-                isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
-              }`}
+              className={`w-2.5 h-2.5 rounded-full border border-white shadow-sm transition-all duration-300 ${isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
+                }`}
             />
             {isCheckedIn && (
               <span className="text-[10px] text-gray-500 font-mono font-medium">
                 Since {checkInTimeStr}
               </span>
             )}
-            
+
             <button
               onClick={handleCheckInToggle}
-              className={`px-2.5 py-1 text-[10px] font-bold uppercase rounded transition-colors flex items-center gap-1 focus:outline-none ${
-                isCheckedIn
+              className={`px-2.5 py-1 text-[10px] font-bold uppercase rounded transition-colors flex items-center gap-1 focus:outline-none ${isCheckedIn
                   ? 'bg-red-50 text-red-600 hover:bg-red-100'
                   : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-              }`}
+                }`}
             >
               {isCheckedIn ? (
                 <>
@@ -471,14 +460,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* 2. Main Content Tabs Rendering */}
       <main className="flex-1 p-6 bg-white overflow-y-auto">
-        
+
         {/* Tab 1: Employees Directory */}
         {activeTab === 'employees' && (
           <div className="space-y-4">
-            
+
             {/* Toolbar: NEW button and Search */}
             <div className="flex justify-between items-center gap-4">
-              
+
               {currentSession.role === 'hr' ? (
                 <button
                   onClick={() => setShowNewModal(true)}
@@ -508,20 +497,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             </div>
 
-            {/* Employee Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
-              {filteredEmployees.map((emp) => (
-                <EmployeeCard
-                  key={emp.id}
-                  employee={emp}
-                  onClick={() => setSelectedEmployee(emp)}
-                />
-              ))}
-            </div>
-
-            {filteredEmployees.length === 0 && (
-              <div className="py-16 text-center text-gray-400 text-xs font-medium">
-                No employees found matching "{searchQuery}".
+            {/* Grid of Cards */}
+            {filteredEmployees.length === 0 ? (
+              <div className="py-16 text-center border border-dashed border-gray-200 rounded-xl text-gray-400 text-xs">
+                No matching employee records found.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 max-w-7xl">
+                {filteredEmployees.map((emp) => (
+                  <EmployeeCard
+                    key={emp.id}
+                    employee={emp}
+                    onClick={() => setSelectedEmployee(emp)}
+                  />
+                ))}
               </div>
             )}
 
@@ -532,12 +521,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
         {activeTab === 'attendance' && (
           <AttendanceTab
             logs={logs}
+            employees={employees}
+            timeOffRequests={timeOffRequests}
+            viewerRole={currentSession.role}
+            currentSessionId={currentSession.id}
           />
         )}
 
         {/* Tab 3: Time Off Management */}
         {activeTab === 'timeoff' && (
           <TimeOffTab
+            requests={timeOffRequests}
+            employees={employees}
             currentEmployee={currentSession}
             requests={timeOffRequests}
             onApplyTimeOff={handleApplyTimeOff}
@@ -547,18 +542,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       </main>
 
-      {/* 3. Modals */}
-      {/* Modal: New Employee Registration */}
-      {showNewModal && (
-        <NewEmployeeModal
-          company={activeCompany}
-          employees={employees}
-          onClose={() => setShowNewModal(false)}
-          onAddEmployee={onAddEmployee}
-        />
-      )}
+      {/* 3. Modals Overlay */}
 
-      {/* Modal: Employee Details / Edit */}
+      {/* Modal A: View employee profile details (View Only) */}
       {selectedEmployee && (
         <EmployeeDetailModal
           employee={selectedEmployee}

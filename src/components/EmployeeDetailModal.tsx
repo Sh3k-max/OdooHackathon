@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { X, Mail, Phone, Eye, Plus, CheckCircle, Lock, ShieldAlert, Key } from 'lucide-react';
+import { X, Mail, Phone, Eye, Plus, CheckCircle, Lock, ShieldAlert, Key, FileText, CalendarCheck, AlertTriangle } from 'lucide-react';
 import type { Employee } from '../types';
+import { getAttendanceLogs, getTimeOffRequests, MONTH_NAMES, getBusinessDaysInMonth } from '../utils/storage';
 
 interface EmployeeDetailModalProps {
   employee: Employee;
@@ -17,9 +18,11 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
   onClose,
   onUpdateEmployee,
 }) => {
-  const [activeTab, setActiveTab] = useState<'resume' | 'private' | 'salary' | 'security'>('resume');
+  const [activeTab, setActiveTab] = useState<'resume' | 'private' | 'salary' | 'security' | 'documents'>('resume');
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [documents, setDocuments] = useState<Array<{ id: string; name: string; fileUrl: string; uploadedAt: string }>>(employee.documents || []);
+  const [issuedPayslips, setIssuedPayslips] = useState<Array<{ id: string; month: number; year: number; baseSalary: number; netPaidDays: number; finalPayout: number; issuedAt: string }>>(employee.issuedPayslips || []);
 
   // Profile Avatar Data URL state
   const [avatar, setAvatar] = useState(employee.avatar || '');
@@ -87,6 +90,59 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
   const pfEmployer = Number((basicSalary * 0.12).toFixed(2));
   const professionalTax = 200.00;
 
+  // Dynamic Payslip Preview Calculations
+  const currYear = new Date().getFullYear();
+  const currMonth = new Date().getMonth();
+  const currMonthName = MONTH_NAMES[currMonth];
+
+  // Present Days
+  const attendanceLogs = getAttendanceLogs();
+  const employeeLogs = attendanceLogs.filter(log => {
+    const logDate = new Date(log.date);
+    return log.employeeId === employee.id &&
+           logDate.getFullYear() === currYear &&
+           logDate.getMonth() === currMonth;
+  });
+  const daysPresent = employeeLogs.length;
+
+  // Leaves
+  const leaves = getTimeOffRequests();
+  const approvedLeaves = leaves.filter(req => {
+    if (req.employeeId !== employee.id || req.status !== 'approved') return false;
+    const start = new Date(req.startDate);
+    const end = new Date(req.endDate);
+    return (start.getFullYear() === currYear && start.getMonth() === currMonth) ||
+           (end.getFullYear() === currYear && end.getMonth() === currMonth);
+  });
+
+  let leavesCount = 0;
+  approvedLeaves.forEach(req => {
+    const start = new Date(req.startDate);
+    const end = new Date(req.endDate);
+    const temp = new Date(start);
+    while (temp <= end) {
+      if (temp.getFullYear() === currYear && temp.getMonth() === currMonth) {
+        const day = temp.getDay();
+        if (day !== 0 && day !== 6) { // Weekdays only
+          leavesCount++;
+        }
+      }
+      temp.setDate(temp.getDate() + 1);
+    }
+  });
+
+  // Total Business Days
+  const totalBusinessDays = getBusinessDaysInMonth(currYear, currMonth);
+
+  // Unpaid/Missing Days
+  const unpaidDays = Math.max(0, totalBusinessDays - daysPresent - leavesCount);
+
+  // Net Payable Days
+  const netPayableDays = Math.min(totalBusinessDays, daysPresent + leavesCount);
+
+  // Payable Salary = (monthWage / totalBusinessDays) * netPayableDays
+  const payableSalary = Number(((monthWage / totalBusinessDays) * netPayableDays).toFixed(2));
+
   const handleImageUploadClick = () => {
     if (canEditDetails) {
       document.getElementById('profile-photo-upload')?.click();
@@ -153,11 +209,66 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
         workingDays,
         workingHours,
         breakTime,
-      }
+      },
+      documents,
+      issuedPayslips,
     };
 
     onUpdateEmployee(updatedEmployee);
     setSuccessMsg('Profile changes saved successfully!');
+    setTimeout(() => {
+      setSuccessMsg('');
+    }, 2000);
+  };
+
+  const handleIssuePayslip = () => {
+    const newPayslip = {
+      id: 'slip_' + Date.now(),
+      month: currMonth,
+      year: currYear,
+      baseSalary: monthWage,
+      netPaidDays: netPayableDays,
+      finalPayout: payableSalary,
+      issuedAt: new Date().toLocaleDateString('en-GB')
+    };
+    const updated = [...issuedPayslips, newPayslip];
+    setIssuedPayslips(updated);
+    setSuccessMsg('Payslip issued and locked successfully!');
+    
+    if (onUpdateEmployee) {
+      onUpdateEmployee({
+        ...employee,
+        avatar,
+        department,
+        manager,
+        location,
+        about,
+        jobLove,
+        interests,
+        skills,
+        certifications,
+        dob,
+        residingAddress,
+        nationality,
+        personalEmail,
+        gender,
+        maritalStatus,
+        bankAccount,
+        bankName,
+        ifscCode,
+        panNo,
+        uanNo,
+        empCode,
+        salaryInfo: {
+          monthWage,
+          workingDays,
+          workingHours,
+          breakTime,
+        },
+        documents,
+        issuedPayslips: updated
+      });
+    }
     setTimeout(() => {
       setSuccessMsg('');
     }, 2000);
@@ -247,21 +358,23 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
             
             {/* Left: Avatar with Edit Pen Option */}
             <div className="md:col-span-5 flex items-center gap-4 border-r border-gray-200 pr-4">
-              <div className="w-20 h-20 rounded-full bg-[#604058]/10 border border-gray-200 text-[#604058] flex items-center justify-center font-extrabold text-2xl relative shadow-md select-none shrink-0 overflow-hidden">
-                {avatar ? (
-                  <img src={avatar} alt="Profile photo" className="w-full h-full object-cover" />
-                ) : (
-                  <span>{employee.firstName.substring(0, 1) + employee.lastName.substring(0, 1)}</span>
-                )}
+              <div className="relative shrink-0">
+                <div className="w-20 h-20 rounded-full bg-[#604058]/10 border border-gray-200 text-[#604058] flex items-center justify-center font-extrabold text-2xl shadow-md select-none overflow-hidden">
+                  {avatar ? (
+                    <img src={avatar} alt="Profile photo" className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{employee.firstName.substring(0, 1) + employee.lastName.substring(0, 1)}</span>
+                  )}
+                </div>
                 {/* Photo upload trigger */}
                 {canEditDetails && (
                   <button 
                     type="button" 
                     onClick={handleImageUploadClick}
                     title="Change Profile Picture"
-                    className="absolute bottom-0 right-0 w-6.5 h-6.5 bg-white border border-gray-300 rounded-full flex items-center justify-center text-gray-500 hover:text-[#604058] hover:shadow transition-all"
+                    className="absolute -bottom-1 -right-1 w-7 h-7 bg-[#604058] hover:bg-[#4d3346] border-2 border-white rounded-full flex items-center justify-center text-white shadow-md transition-all z-10"
                   >
-                    <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5 fill-current text-white" viewBox="0 0 24 24">
                       <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
                     </svg>
                   </button>
@@ -378,6 +491,16 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                 Security
               </button>
             )}
+            <button
+              onClick={() => setActiveTab('documents')}
+              className={`pb-2.5 px-1 border-b-2 transition-all ${
+                activeTab === 'documents'
+                  ? 'border-[#604058] text-[#604058]'
+                  : 'border-transparent text-gray-400 hover:text-gray-600'
+              }`}
+            >
+              Documents
+            </button>
           </div>
 
           {/* 3. Tab Contents Layouts */}
@@ -915,6 +1038,82 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                       </div>
                     </div>
                   </div>
+                  
+                  {/* Attendance-Based Payslip Preview Card */}
+                  <div className="mt-8 pt-6 border-t border-gray-150 space-y-4">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4.5 h-4.5 text-[#604058]" />
+                      <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Attendance-Based Payslip Preview ({currMonthName} {currYear})</h4>
+                    </div>
+
+                    <div className="bg-slate-50 border border-gray-200 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-bold text-gray-700">
+                      <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase block">Scheduled Work Days</span>
+                        <span className="text-sm font-extrabold text-gray-805 font-mono">{totalBusinessDays} Days</span>
+                      </div>
+                      <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
+                        <span className="text-[10px] text-emerald-600 font-bold uppercase block">Days Present</span>
+                        <span className="text-sm font-extrabold text-emerald-600 font-mono">+{daysPresent} Days</span>
+                      </div>
+                      <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase block text-blue-600">Paid Leave Days</span>
+                        <span className="text-sm font-extrabold text-blue-600 font-mono">+{leavesCount} Days</span>
+                      </div>
+                      <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase block text-red-500">Unpaid / Missing Days</span>
+                        <span className="text-sm font-extrabold text-red-550 font-mono">-{unpaidDays} Days</span>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-100/50 border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+                      <div className="space-y-1 max-w-md text-left">
+                        <div className="text-xs font-extrabold text-gray-800 flex items-center gap-1.5">
+                          <CalendarCheck className="w-4 h-4 text-emerald-600" />
+                          <span>Net Payable Days: {netPayableDays} / {totalBusinessDays} Days</span>
+                        </div>
+                        <p className="text-[10px] text-gray-500 leading-normal font-medium">
+                          Missing attendance logs or unpaid leaves automatically reduce the payable salary calculation for the month.
+                          Formula: <code>(Month Wage / Scheduled Days) * Net Payable Days</code>.
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase block mb-1">Payable Salary Payout</span>
+                        <span className="text-xl font-extrabold text-[#604058] font-mono">{payableSalary.toLocaleString('en-IN', { minimumFractionDigits: 2 })} ₹</span>
+                        {unpaidDays > 0 && (
+                          <span className="text-[9px] text-red-500 font-bold block mt-1 flex items-center gap-0.5 justify-end">
+                            <AlertTriangle className="w-3 h-3 text-red-500" />
+                            Reduced by {((monthWage / totalBusinessDays) * unpaidDays).toFixed(2)} ₹ due to missing days
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Payslip Lock/Issue action buttons */}
+                    {isHR && (
+                      <div className="mt-4 pt-4 border-t border-slate-250 flex justify-end">
+                        {issuedPayslips.some(slip => slip.month === currMonth && slip.year === currYear) ? (
+                          <span className="px-3 py-1.5 bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-bold rounded-lg select-none">
+                            Payslip Issued & Locked
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleIssuePayslip}
+                            className="px-3 py-1.5 bg-[#604058] hover:bg-[#4d3346] text-white text-[11px] font-bold rounded-lg transition-colors shadow-sm focus:outline-none"
+                          >
+                            Issue & Lock Payslip
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {!isHR && issuedPayslips.some(slip => slip.month === currMonth && slip.year === currYear) && (
+                      <div className="mt-4 pt-4 border-t border-slate-250 flex justify-end">
+                        <span className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold rounded-lg select-none">
+                          Payslip Issued & Released
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
                 </div>
 
@@ -979,6 +1178,100 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   UPDATE PASSWORD
                 </button>
               </form>
+            </div>
+          )}
+
+          {/* TAB 5: DOCUMENTS */}
+          {activeTab === 'documents' && (
+            <div className="space-y-6 animate-fadeIn text-xs font-semibold">
+              <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4.5 h-4.5 text-[#604058]" />
+                  <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Document Manager</h4>
+                </div>
+                {/* Upload File button */}
+                {canEditDetails && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById('doc-upload-input')?.click()}
+                      className="px-3 py-1.5 bg-[#604058] hover:bg-[#4d3346] text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 transition-colors shadow-sm"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      UPLOAD DOCUMENT
+                    </button>
+                    <input 
+                      type="file"
+                      id="doc-upload-input"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (loadEvent) => {
+                            const newDoc = {
+                              id: 'doc_' + Date.now(),
+                              name: file.name,
+                              fileUrl: loadEvent.target?.result as string,
+                              uploadedAt: new Date().toLocaleDateString('en-GB')
+                            };
+                            setDocuments([...documents, newDoc]);
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {documents.length === 0 ? (
+                <div className="p-8 text-center border border-dashed border-gray-250 rounded-xl text-gray-400 font-medium">
+                  No documents uploaded yet. Upload transcripts, contracts, or IDs.
+                </div>
+              ) : (
+                <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                  <table className="w-full text-[11px] text-left border-collapse border border-gray-200">
+                    <thead className="bg-slate-50 text-gray-500 font-bold border-b border-gray-200">
+                      <tr>
+                        <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Document Name</th>
+                        <th className="px-4 py-2.5 border-r border-b border-gray-200 bg-slate-50">Uploaded Date</th>
+                        <th className="px-4 py-2.5 border-b border-gray-200 bg-slate-50 text-right pr-6">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white font-medium">
+                      {documents.map((doc) => (
+                        <tr key={doc.id} className="hover:bg-slate-50/50 bg-white transition-colors">
+                          <td className="px-4 py-3 border-r border-b border-gray-200 text-gray-900 font-bold">{doc.name}</td>
+                          <td className="px-4 py-3 border-r border-b border-gray-200 text-gray-600 font-mono">{doc.uploadedAt}</td>
+                          <td className="px-4 py-3 border-b border-gray-200 text-right pr-4">
+                            <div className="inline-flex gap-2">
+                              <a 
+                                href={doc.fileUrl} 
+                                download={doc.name}
+                                className="text-sky-600 hover:underline font-bold"
+                              >
+                                Download
+                              </a>
+                              {canEditDetails && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDocuments(documents.filter(d => d.id !== doc.id));
+                                  }}
+                                  className="text-red-500 hover:text-red-750 font-bold ml-2"
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 
