@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { 
-  ArrowRight, Users, Sparkles, FileText, Layers, Compass, 
-  Briefcase, Heart, Check, ArrowUpRight, BarChart3, 
-  Clock, ShieldCheck, Mail, Phone, CalendarCheck
+  ArrowRight, Sparkles, Check, Upload, Search, 
+  ChevronDown, Star
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -12,30 +11,36 @@ interface LandingPageProps {
   isLoggedIn: boolean;
 }
 
-interface AppInfo {
-  name: string;
-  category: 'finance' | 'sales' | 'ops' | 'hr';
-  icon: React.ComponentType<{ className?: string }>;
-  color: string;
-  description: string;
+interface StockCard {
+  title: string;
+  artist: string;
+  type: 'Latest' | 'Popular' | 'Premium';
+  gradient: string;
+  illustration: string;
 }
 
-const APPS_LIST: AppInfo[] = [
-  { name: 'Accounting', category: 'finance', icon: BarChart3, color: 'text-emerald-500 bg-emerald-50 border-emerald-100', description: 'Track finances & invoices' },
-  { name: 'Sign', category: 'finance', icon: FileText, color: 'text-indigo-500 bg-indigo-50 border-indigo-100', description: 'Sign contracts electronically' },
-  { name: 'Subscriptions', category: 'finance', icon: Layers, color: 'text-blue-500 bg-blue-50 border-blue-100', description: 'Manage recurring billing' },
-  
-  { name: 'CRM', category: 'sales', icon: Users, color: 'text-violet-500 bg-violet-50 border-violet-100', description: 'Track customer relationships' },
-  { name: 'Studio', category: 'sales', icon: Compass, color: 'text-amber-500 bg-amber-50 border-amber-100', description: 'Build custom apps instantly' },
-  { name: 'Sales', category: 'sales', icon: Briefcase, color: 'text-rose-500 bg-rose-50 border-rose-100', description: 'Quotations & sales orders' },
-  
-  { name: 'Project', category: 'ops', icon: CalendarCheck, color: 'text-sky-500 bg-sky-50 border-sky-100', description: 'Visual agile project manager' },
-  { name: 'Timesheets', category: 'ops', icon: Clock, color: 'text-cyan-500 bg-cyan-50 border-cyan-100', description: 'Log working hours easily' },
-  { name: 'Discuss', category: 'ops', icon: Mail, color: 'text-teal-500 bg-teal-50 border-teal-100', description: 'Internal team communication' },
-  
-  { name: 'HR Directory', category: 'hr', icon: ShieldCheck, color: 'text-fuchsia-500 bg-fuchsia-50 border-fuchsia-100', description: 'Manage employee directory' },
-  { name: 'Time Off', category: 'hr', icon: Heart, color: 'text-pink-500 bg-pink-50 border-pink-100', description: 'Leave requests & approvals' },
-  { name: 'Attendance', category: 'hr', icon: Clock, color: 'text-purple-500 bg-purple-50 border-purple-100', description: 'Track daily checks & shifts' },
+const STOCK_CARDS: StockCard[] = [
+  { 
+    title: "Cyberpunk Astronaut", 
+    artist: "By Ganes", 
+    type: "Premium", 
+    gradient: "from-[#604058] via-[#7c3aed] to-[#3b82f6]",
+    illustration: "🚀"
+  },
+  { 
+    title: "Street Graffiti Art", 
+    artist: "By Zekie", 
+    type: "Popular", 
+    gradient: "from-[#ec4899] via-[#f43f5e] to-[#eab308]",
+    illustration: "🎨"
+  },
+  { 
+    title: "Abstract Neon lines", 
+    artist: "By Catur", 
+    type: "Latest", 
+    gradient: "from-[#06b6d4] via-[#3b82f6] to-[#604058]",
+    illustration: "✨"
+  }
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({
@@ -44,61 +49,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onGoToDashboard,
   isLoggedIn,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'finance' | 'sales' | 'ops' | 'hr'>('all');
-  const [demoAiQuestion, setDemoAiQuestion] = useState('How many days was Arivu present in August 2026?');
-  const [demoAiAnswer, setDemoAiAnswer] = useState('');
-  const [isAiAnswering, setIsAiAnswering] = useState(false);
+  const [activeTab, setActiveTab] = useState<'Latest' | 'Popular' | 'Premium'>('Popular');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredApps = selectedCategory === 'all' 
-    ? APPS_LIST 
-    : APPS_LIST.filter(app => app.category === selectedCategory);
+  const filteredCards = STOCK_CARDS.filter(
+    card => card.type === activeTab && card.title.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
-  const triggerDemoAi = () => {
-    if (isAiAnswering) return;
-    setIsAiAnswering(true);
-    setDemoAiAnswer('');
-    
-    const responses: Record<string, string> = {
-      'How many days was Arivu present in August 2026?': 'Arivu Selvan was present for 17.5 days in August 2026, had 1 approved paid leave, and logged 3 half-day shifts. (Net payable days: 18.5 / 21)',
-      'What is the status of leave requests today?': 'There are currently 2 pending leave requests (Sick Leave for John Doe and Annual Leave for Sarah Miller). All other requests are approved.',
-      'Show the project pipeline completion rate.': 'The HRMS integration project is at 94% completion. Build validation, database schemas, and multi-tab container adjustments are fully completed.',
-    };
-
-    const targetText = responses[demoAiQuestion] || 'I can assist you with all payroll, attendance logs, and leave parameters inside Odoo HRMS.';
-    let currentText = '';
-    let index = 0;
-
-    const timer = setInterval(() => {
-      if (index < targetText.length) {
-        currentText += targetText[index];
-        setDemoAiAnswer(currentText);
-        index++;
-      } else {
-        clearInterval(timer);
-        setIsAiAnswering(false);
-      }
-    }, 15);
-  };
+  // Fallback to showing all if tab has no matches or just display standard card set
+  const cardsToRender = filteredCards.length > 0 ? filteredCards : STOCK_CARDS;
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 flex flex-col font-sans overflow-x-hidden text-left selection:bg-[#604058]/15 selection:text-[#604058]">
+    <div className="w-full min-h-screen bg-[#fafafa] flex flex-col font-sans overflow-x-hidden text-left selection:bg-[#604058]/15 selection:text-[#604058]">
       
-      {/* 1. Header Navigation Bar */}
+      {/* 1. Header Navigation */}
       <header className="sticky top-0 bg-white border-b border-gray-150 z-40 select-none shadow-sm/5">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-8">
             {/* Logo */}
             <div className="flex items-center gap-2 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-              <img src="/logo.png" alt="Odoo Logo" className="h-8 w-auto object-contain" />
+              <span className="text-sm font-black text-gray-900 tracking-widest uppercase">SKINNY.</span>
             </div>
 
             {/* Menu Links */}
             <nav className="hidden md:flex items-center gap-6 text-[13px] font-bold text-gray-600">
-              <a href="#apps" className="hover:text-[#604058] transition-colors">Apps</a>
-              <a href="#features" className="hover:text-[#604058] transition-colors">Industries</a>
-              <a href="#testimonials" className="hover:text-[#604058] transition-colors">Community</a>
-              <a href="#footer" className="hover:text-[#604058] transition-colors">Pricing</a>
-              <a href="#footer" className="hover:text-[#604058] transition-colors">Help</a>
+              <a href="#hero" className="hover:text-[#604058] transition-colors">Home</a>
+              <a href="#product" className="hover:text-[#604058] transition-colors">Product</a>
+              <a href="#stocks" className="hover:text-[#604058] transition-colors">Stocks</a>
+              <a href="#materials" className="hover:text-[#604058] transition-colors">Contact</a>
             </nav>
           </div>
 
@@ -123,7 +101,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={onStartNow}
                   className="px-4 py-2 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-lg shadow-sm transition-all"
                 >
-                  Try it free
+                  Get started
                 </button>
               </>
             )}
@@ -131,304 +109,439 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
-      {/* 2. Banner Ticker */}
-      <div className="bg-[#604058]/5 border-b border-[#604058]/10 py-2.5 text-center text-xs font-bold text-[#604058]">
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-center gap-2 flex-wrap">
-          <span className="inline-block px-1.5 py-0.5 bg-[#604058] text-white text-[9px] uppercase tracking-wider rounded font-extrabold leading-none">Event</span>
-          <span>🇮🇳 Odoo Developers Forum Day 2026</span>
-          <span className="text-gray-400 font-normal">|</span>
-          <span>September 11, 2026</span>
-          <a href="#register" className="underline hover:text-[#4d3346] transition-colors flex items-center gap-0.5 ml-1">
-            Register Now
-            <ArrowUpRight className="w-3.5 h-3.5 inline-block" />
-          </a>
-        </div>
-      </div>
-
-      {/* 3. Hero Section */}
-      <section className="bg-gradient-to-b from-white to-slate-50 py-16 md:py-24 border-b border-gray-150 relative select-none">
-        <div className="max-w-4xl mx-auto px-6 text-center space-y-6">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-gray-900 tracking-tight leading-[1.1] font-sans">
-            All your business on <br className="hidden sm:inline" />
-            <span className="relative inline-block z-10">
-              <span className="absolute inset-x-0 -bottom-1 -top-1 bg-amber-200/60 -rotate-1 rounded -z-10 px-2" />
-              one platform.
-            </span>
-          </h1>
-
-          <p className="text-xl sm:text-2xl font-extrabold text-gray-800 tracking-tight leading-normal">
-            Simple, efficient, yet{' '}
-            <span className="relative inline-block">
-              affordable!
-              <span className="absolute inset-x-0 -bottom-1 h-1 bg-sky-400 rounded-full" />
-            </span>
-          </p>
-
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-center gap-4 relative max-w-md mx-auto">
-            <button 
-              onClick={onStartNow}
-              className="w-full sm:w-auto px-8 py-3.5 bg-[#604058] hover:bg-[#4d3346] text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all text-center cursor-pointer shrink-0 uppercase tracking-wider"
-            >
-              Start now - It's free
-            </button>
-            <a 
-              href="#apps"
-              className="w-full sm:w-auto px-8 py-3.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-bold rounded-xl shadow-sm transition-all text-center cursor-pointer shrink-0"
-            >
-              Meet an advisor
-            </a>
-
-            {/* Price annotation tag */}
-            <div className="absolute top-full sm:top-1/2 left-1/2 sm:left-full -translate-x-1/2 sm:translate-x-4 sm:-translate-y-1/2 mt-4 sm:mt-0 bg-white border border-gray-200 shadow-lg rounded-2xl p-3 text-left w-48 z-10 shrink-0 rotate-3">
-              <div className="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-0.5">Special pricing</div>
-              <div className="text-xs font-black text-gray-800">580.00 Rs / month</div>
-              <div className="text-[9px] text-[#604058] font-bold">for ALL apps unlimited</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. App Directory Filter Grid */}
-      <section id="apps" className="py-20 max-w-7xl mx-auto px-6 space-y-12">
-        <div className="text-center space-y-3 max-w-xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Focus on what matters</h2>
-          <p className="text-xs text-gray-500 font-semibold leading-relaxed">
-            Replace dozens of separate software tools with a single integrated ERP system. Seamlessly transition between daily tasks, payroll, timesheets, and HR directories.
-          </p>
-        </div>
-
-        {/* Tab categories filter switcher */}
-        <div className="flex flex-wrap items-center justify-center gap-2 border-b border-gray-200 pb-2 select-none">
-          {[
-            { id: 'all', label: 'All Apps' },
-            { id: 'finance', label: 'Finance & Payments' },
-            { id: 'sales', label: 'Sales & Growth' },
-            { id: 'ops', label: 'Operations' },
-            { id: 'hr', label: 'HR & Workforces' },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setSelectedCategory(tab.id as any)}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all ${
-                selectedCategory === tab.id
-                  ? 'bg-[#604058] text-white shadow-md shadow-[#604058]/10'
-                  : 'text-gray-500 hover:bg-gray-200 hover:text-gray-700'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* App cards grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredApps.map((app, idx) => {
-            const Icon = app.icon;
-            return (
-              <div 
-                key={idx}
-                className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-[#604058]/35 transition-all flex items-start gap-4 text-left group cursor-pointer animate-fadeIn"
-              >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${app.color} transition-transform group-hover:scale-105`}>
-                  <Icon className="w-5.5 h-5.5" />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-gray-950 flex items-center gap-1">
-                    {app.name}
-                    <Check className="w-3.5 h-3.5 text-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </h4>
-                  <p className="text-[10px] text-gray-400 leading-snug mt-0.5">{app.description}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 5. Spotlight: AI & Automation Assistant */}
-      <section id="features" className="bg-slate-100/60 py-20 border-y border-gray-150 select-none">
+      {/* 2. Hero Section */}
+      <section id="hero" className="bg-white py-16 md:py-24 border-b border-gray-150 relative">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           
-          {/* Left column: Test Drive AI chat simulator */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-md flex flex-col gap-4 text-left">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs font-bold text-gray-800">Odoo AI Assistant (Live Trial)</span>
-              </div>
-              <Sparkles className="w-4 h-4 text-[#604058]" />
+          {/* Left Column: Heading Copy */}
+          <div className="space-y-6 text-left">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 tracking-tight leading-[1.05] uppercase">
+              CUSTOM SKIN <br />
+              FOR YOUR <br />
+              <span className="text-[#604058]">CARD</span>
+            </h1>
+
+            <p className="text-xs text-gray-500 font-semibold leading-relaxed max-w-sm">
+              Upload your photo and get your custom card for your bank only <span className="text-gray-900 font-extrabold">$10</span>. Make your wallet truly stand out in every checkout.
+            </p>
+
+            <div className="pt-2 flex items-center gap-4">
+              <button 
+                onClick={onStartNow}
+                className="px-8 py-3.5 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-xl shadow-md hover:shadow-lg transition-all uppercase tracking-wider cursor-pointer"
+              >
+                Order Now
+              </button>
             </div>
 
-            <div className="space-y-3">
-              <label className="block text-[10px] uppercase font-bold text-gray-400">Ask the assistant</label>
-              <div className="flex flex-col gap-2">
-                {[
-                  'How many days was Arivu present in August 2026?',
-                  'What is the status of leave requests today?',
-                  'Show the project pipeline completion rate.',
-                ].map((q, idx) => (
-                  <button
-                    key={idx}
-                    disabled={isAiAnswering}
-                    onClick={() => setDemoAiQuestion(q)}
-                    className={`w-full text-left px-3 py-2 border rounded-lg text-xs font-bold transition-all ${
-                      demoAiQuestion === q
-                        ? 'border-[#604058] bg-[#604058]/5 text-[#604058]'
-                        : 'border-gray-200 hover:bg-slate-50 text-gray-700'
-                    }`}
-                  >
-                    {q}
-                  </button>
-                ))}
+            {/* Avatars social proof */}
+            <div className="flex items-center gap-3 pt-4 select-none">
+              <div className="flex -space-x-2">
+                <div className="w-8 h-8 rounded-full border-2 border-white bg-slate-200 overflow-hidden text-center flex items-center justify-center font-bold text-[9px] text-[#604058] font-mono shrink-0">VM</div>
+                <div className="w-8 h-8 rounded-full border-2 border-white bg-slate-300 overflow-hidden text-center flex items-center justify-center font-bold text-[9px] text-emerald-600 font-mono shrink-0">AS</div>
+                <div className="w-8 h-8 rounded-full border-2 border-white bg-slate-400 overflow-hidden text-center flex items-center justify-center font-bold text-[9px] text-blue-600 font-mono shrink-0">JD</div>
               </div>
-            </div>
-
-            <button
-              onClick={triggerDemoAi}
-              disabled={isAiAnswering}
-              className="py-2.5 bg-[#604058] hover:bg-[#4d3346] disabled:bg-gray-300 text-white text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-sm uppercase tracking-wide cursor-pointer"
-            >
-              {isAiAnswering ? 'Assistant Typing...' : 'Query Database'}
-            </button>
-
-            {/* Answer Display */}
-            <div className="bg-slate-50 border border-gray-200 rounded-xl p-4 min-h-[90px] flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-[#604058] text-white flex items-center justify-center shrink-0 font-bold text-xs">AI</div>
-              <div className="min-w-0">
-                <span className="text-[10px] text-gray-400 font-bold block mb-1 uppercase">Response</span>
-                {demoAiAnswer ? (
-                  <p className="text-xs text-gray-800 leading-normal font-mono whitespace-pre-wrap">{demoAiAnswer}</p>
-                ) : (
-                  <p className="text-xs text-gray-400 leading-normal italic">Click "Query Database" above to view live mock calculations...</p>
-                )}
+              <div className="leading-tight text-left">
+                <span className="text-xs font-black text-gray-800 block">2k+ active community</span>
+                <span className="text-[10px] text-gray-400 font-bold">Put details for you</span>
               </div>
             </div>
           </div>
 
-          {/* Right column: Description */}
-          <div className="space-y-6 text-left lg:pl-6">
-            <div className="inline-flex items-center gap-1 px-2.5 py-1 bg-sky-50 border border-sky-100 text-sky-700 text-[10px] font-bold uppercase tracking-wider rounded-lg">
-              <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-              Native AI Integration
+          {/* Right Column: Hero Astronaut Card Showcase */}
+          <div className="flex justify-center relative">
+            <div className="w-[320px] h-[480px] bg-slate-100/50 border border-gray-200 rounded-3xl p-6 flex flex-col justify-between items-center shadow-lg relative select-none">
+              
+              {/* Floating Special badge */}
+              <div className="absolute -top-4 -right-4 w-18 h-18 rounded-full bg-[#604058] text-white flex flex-col items-center justify-center text-center shadow-lg border-2 border-white rotate-12 animate-pulse-slow">
+                <span className="text-[8px] font-bold uppercase tracking-wider">Special</span>
+                <span className="text-[9px] font-black uppercase">Edition</span>
+              </div>
+
+              {/* Bank Card Visual Wrapper */}
+              <div className="w-full aspect-[1.58/1] bg-gradient-to-tr from-[#604058] via-[#7c3aed] to-[#3b82f6] rounded-2xl p-5 shadow-2xl flex flex-col justify-between text-white relative overflow-hidden group hover:scale-[1.02] transition-transform duration-300">
+                <div className="absolute inset-0 bg-black/10 mix-blend-overlay" />
+                
+                {/* Space Stars & Astronaut Vector Outline */}
+                <div className="absolute inset-0 opacity-15 pointer-events-none flex items-center justify-center text-7xl font-sans">
+                  🚀
+                </div>
+
+                <div className="flex justify-between items-start z-10">
+                  <div className="space-y-1">
+                    <span className="text-[9px] uppercase font-bold tracking-widest opacity-60">Gold Signature</span>
+                    <div className="w-8 h-6 bg-amber-400/90 rounded-md border border-amber-300 shadow-inner flex items-center justify-center font-bold text-amber-900 text-[8px] font-mono shrink-0">CHIP</div>
+                  </div>
+                  <span className="text-xs font-black italic tracking-wider">VISA</span>
+                </div>
+
+                <div className="space-y-0.5 text-left z-10">
+                  <div className="font-mono text-sm font-bold tracking-widest">**** **** **** 2026</div>
+                  <div className="flex justify-between items-center text-[8px] uppercase font-bold tracking-wider opacity-70">
+                    <span>Arivu Selvan</span>
+                    <span>08/30</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="w-full space-y-4 text-center mt-6">
+                <div className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm text-left">
+                  <h4 className="text-xs font-bold text-gray-800 uppercase">Premium Matte Skin</h4>
+                  <p className="text-[10px] text-gray-400 leading-normal mt-0.5">High-quality vinyl material with safe logic chip cutouts and waterproof properties.</p>
+                </div>
+                <button 
+                  onClick={onStartNow}
+                  className="w-full py-3 bg-black hover:bg-gray-900 text-white text-xs font-bold rounded-xl transition-colors uppercase tracking-wider cursor-pointer"
+                >
+                  Order Card Now
+                </button>
+              </div>
+
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
-              An intelligent assistant across all operations
+          </div>
+
+        </div>
+      </section>
+
+      {/* 3. Product Packs Section */}
+      <section id="product" className="py-20 max-w-7xl mx-auto px-6 space-y-12">
+        <div className="max-w-xl text-left space-y-3">
+          <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight uppercase">
+            GET YOUR CARD SKIN <br />
+            WITH THE TWO PACKS <br />
+            WE HAVE.
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* Card A: Custom Design */}
+          <div className="bg-white border border-gray-200 rounded-3xl p-8 shadow-sm hover:shadow-md transition-shadow text-left space-y-6 flex flex-col justify-between">
+            <div className="space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#604058]/5 border border-[#604058]/10 flex items-center justify-center text-[#604058] shrink-0">
+                <Upload className="w-6 h-6" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-lg font-black text-gray-950 uppercase">Custom Design</h3>
+                <p className="text-xs text-gray-500 font-semibold leading-relaxed">
+                  Upload your own high-resolution image, design elements, texts, or custom layouts. Our editor handles perfect dimensions for any major bank card format.
+                </p>
+              </div>
+            </div>
+            <button 
+              onClick={onStartNow}
+              className="w-full sm:w-auto py-2.5 px-6 bg-slate-50 hover:bg-slate-100 border border-gray-300 text-gray-700 text-xs font-bold rounded-lg transition-colors uppercase tracking-wider cursor-pointer text-center"
+            >
+              Upload Design
+            </button>
+          </div>
+
+          {/* Card B: Design Stock */}
+          <div className="bg-white border border-gray-200 rounded-3xl p-8 shadow-sm hover:shadow-md transition-shadow text-left space-y-6 flex flex-col justify-between">
+            <div className="space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#604058]/5 border border-[#604058]/10 flex items-center justify-center text-[#604058] shrink-0">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-lg font-black text-gray-950 uppercase">Design Stock</h3>
+                <p className="text-xs text-gray-500 font-semibold leading-relaxed">
+                  Browse through thousands of visual skins curated by artists worldwide. Featuring street art, abstract shapes, gradients, pop-culture vectors, and minimal styles.
+                </p>
+              </div>
+            </div>
+            <a 
+              href="#stocks"
+              className="w-full sm:w-auto py-2.5 px-6 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-lg transition-colors uppercase tracking-wider text-center cursor-pointer"
+            >
+              Browse Stock
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Popular Pro Stocks Section */}
+      <section id="stocks" className="bg-[#181d24] py-20 text-white select-none border-y border-slate-800">
+        <div className="max-w-7xl mx-auto px-6 space-y-12">
+          
+          <div className="text-center space-y-3 max-w-lg mx-auto">
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight uppercase">POPULAR PRO STOCKS</h2>
+            <p className="text-xs text-slate-400 font-medium leading-relaxed">
+              Choose a design visual that matches the mood of your account. Filter by collection or search specific themes.
+            </p>
+          </div>
+
+          {/* Search and Tabs controls */}
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-slate-800 pb-6">
+            
+            {/* Tab switchers */}
+            <div className="flex items-center bg-slate-800 border border-slate-700 rounded-lg p-0.5 select-none shrink-0">
+              {['Latest', 'Popular', 'Premium'].map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab as any)}
+                  className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${
+                    activeTab === tab
+                      ? 'bg-[#604058] text-white shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+
+            {/* Mini Search bar */}
+            <div className="relative w-full sm:max-w-xs">
+              <input
+                type="text"
+                placeholder="Search collection..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-[#604058]"
+              />
+              <Search className="w-4 h-4 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            </div>
+
+          </div>
+
+          {/* Cards grid listings */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {cardsToRender.map((card, idx) => (
+              <div 
+                key={idx}
+                className="bg-slate-800/40 border border-slate-800 rounded-3xl p-6 flex flex-col justify-between items-center shadow-sm hover:shadow-md hover:border-[#604058]/50 transition-all group"
+              >
+                {/* Card Mockup Visual */}
+                <div className={`w-full aspect-[1.58/1] bg-gradient-to-tr ${card.gradient} rounded-xl p-4 flex flex-col justify-between text-white relative overflow-hidden shadow-xl mb-6`}>
+                  <div className="absolute inset-0 opacity-15 pointer-events-none flex items-center justify-center text-5xl font-sans">
+                    {card.illustration}
+                  </div>
+                  <div className="flex justify-between items-start">
+                    <div className="w-6 h-5 bg-amber-400/80 rounded-sm shrink-0" />
+                    <span className="text-[10px] font-black italic">VISA</span>
+                  </div>
+                  <div className="text-left font-mono text-[10px] tracking-widest">
+                    **** **** **** 2026
+                  </div>
+                </div>
+
+                <div className="w-full space-y-4 text-left">
+                  <div className="flex justify-between items-start">
+                    <div className="min-w-0">
+                      <h4 className="text-xs font-black truncate">{card.title}</h4>
+                      <p className="text-[10px] text-slate-450 font-semibold">{card.artist}</p>
+                    </div>
+                    <span className="px-2 py-0.5 bg-[#604058] text-white text-[9px] uppercase font-bold rounded">
+                      {card.type}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
+                    <button 
+                      onClick={onStartNow}
+                      className="py-2 bg-white text-slate-900 hover:bg-slate-100 text-[10px] font-black uppercase rounded-lg transition-colors text-center cursor-pointer"
+                    >
+                      Order Now
+                    </button>
+                    <button 
+                      onClick={onStartNow}
+                      className="py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold rounded-lg transition-colors text-center cursor-pointer"
+                    >
+                      View Detail
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-4 text-center">
+            <button
+              onClick={onStartNow}
+              className="px-6 py-2 border border-slate-700 hover:border-slate-500 rounded-xl text-slate-300 hover:text-white text-xs font-bold transition-all flex items-center gap-1.5 mx-auto"
+            >
+              See More
+              <ChevronDown className="w-4 h-4" />
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      {/* 5. Vinyl Material Section */}
+      <section id="materials" className="py-20 bg-white border-b border-gray-150 select-none">
+        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          
+          {/* Left Column: Stacked tilted bank cards mockup layout */}
+          <div className="flex items-center justify-center py-6 relative">
+            <div className="relative w-[320px] h-[220px]">
+              
+              {/* Card 3 (Bottom) */}
+              <div className="w-[280px] aspect-[1.58/1] bg-gradient-to-tr from-[#06b6d4] to-[#604058] rounded-xl p-4 shadow-xl text-white absolute left-0 bottom-0 rotate-[-12deg] opacity-60 hover:rotate-0 transition-transform duration-300 flex flex-col justify-between shrink-0">
+                <span className="text-[10px] font-bold">VISA</span>
+                <div className="font-mono text-xs text-left">**** **** **** 9999</div>
+              </div>
+
+              {/* Card 2 (Middle) */}
+              <div className="w-[280px] aspect-[1.58/1] bg-gradient-to-tr from-[#ec4899] to-[#f43f5e] rounded-xl p-4 shadow-xl text-white absolute left-4 top-4 rotate-[6deg] opacity-80 hover:rotate-0 transition-transform duration-300 flex flex-col justify-between shrink-0">
+                <span className="text-[10px] font-bold">VISA</span>
+                <div className="font-mono text-xs text-left">**** **** **** 8888</div>
+              </div>
+
+              {/* Card 1 (Top) */}
+              <div className="w-[280px] aspect-[1.58/1] bg-gradient-to-tr from-[#604058] via-[#7c3aed] to-[#3b82f6] rounded-xl p-4 shadow-2xl text-white absolute left-8 top-8 hover:scale-[1.02] hover:rotate-0 transition-transform duration-300 flex flex-col justify-between shrink-0">
+                <div className="flex justify-between items-start">
+                  <span className="text-[9px] uppercase font-bold opacity-60">Classic Edition</span>
+                  <span className="text-[10px] font-black italic">VISA</span>
+                </div>
+                <div className="font-mono text-xs text-left">**** **** **** 2026</div>
+              </div>
+
+            </div>
+          </div>
+
+          {/* Right Column: Title and specifications bullet lists */}
+          <div className="space-y-6 text-left lg:pl-6">
+            <h2 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight leading-tight uppercase">
+              THE BEST SKIN WITH <br />
+              VINYL MATERIAL.
             </h2>
             <p className="text-xs text-gray-500 font-semibold leading-relaxed">
-              Odoo matches your timesheets, logs, profiles, and leave calendar with machine learning widgets. Instantly ask questions about payouts, calculate holiday deductions, and get real-time analysis logs.
+              Our skins use a clean matte finish visual coating, logic chip cutouts, and magnet stripe support. Perfectly compatible with POS terminals, ATMs, and tap payments.
             </p>
 
             <div className="space-y-3 pt-2">
               {[
-                'Automated shift attendance and timesheet matching',
-                'One-click payslip locks and release processing',
-                'Beautiful timeline view switchers with calendar highlighting',
+                'Waterproof material coating',
+                'Safe logic chips compatibility',
+                'Safe magnetic stripes support',
               ].map((item, idx) => (
                 <div key={idx} className="flex items-center gap-2.5 text-xs text-gray-700 font-bold">
-                  <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-[#604058]/10 text-[#604058] flex items-center justify-center shrink-0">
                     <Check className="w-3.5 h-3.5" />
                   </div>
                   <span>{item}</span>
                 </div>
               ))}
             </div>
+
+            <div className="pt-2">
+              <button 
+                onClick={onStartNow}
+                className="px-8 py-3.5 bg-black hover:bg-gray-900 text-white text-xs font-bold rounded-xl shadow-md transition-all uppercase tracking-wider cursor-pointer"
+              >
+                Order Now
+              </button>
+            </div>
           </div>
 
         </div>
       </section>
 
-      {/* 6. Social Proof / Customers */}
-      <section id="testimonials" className="py-20 border-b border-gray-150 select-none">
-        <div className="max-w-4xl mx-auto px-6 text-center space-y-8">
+      {/* 6. Testimonials Section */}
+      <section className="bg-[#181d24] py-20 text-white select-none border-b border-slate-800">
+        <div className="max-w-4xl mx-auto px-6 text-center space-y-12">
+          
           <div className="space-y-2">
-            <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Join 70 million users</h2>
-            <p className="text-xs text-gray-500 font-bold">Enterprise software done right, trusted worldwide.</p>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight uppercase">SEE WHAT OUR USER ARE SAYING</h2>
           </div>
 
-          {/* Testimonial Quote */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm text-left relative max-w-2xl mx-auto">
-            <span className="text-5xl text-[#604058]/15 font-serif absolute top-3 left-4 select-none leading-none">“</span>
-            <p className="text-xs text-gray-600 italic font-semibold leading-relaxed relative z-10 pt-2 pl-4">
-              We replaced 12 different tools with Odoo's employee database and timesheet tracker. The interface is simple, our team adopted it in under 24 hours, and payouts are calculated perfectly now!
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              { name: "By Ganes", role: "Designer", text: "Skin matte design feels premium. The chip cutouts align perfectly with my bank cards, setup took 2 minutes!" },
+              { name: "By Zekie", role: "Reseller", text: "Absoutely brilliant vinyl print. High-resolution art is vibrant and waterproof. Customers are loving the Abstract pack." },
+              { name: "By Catur", role: "Customer", text: "Order process was smooth. Fast shipping, easy application steps, and it looks beautiful in my wallet." }
+            ].map((review, idx) => (
+              <div 
+                key={idx}
+                className="bg-slate-800/30 border border-slate-800 rounded-2xl p-6 text-left space-y-4"
+              >
+                <div className="flex items-center gap-0.5 text-amber-500 shrink-0">
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <Star className="w-3.5 h-3.5 fill-current" />
+                </div>
+                <p className="text-[11px] text-slate-400 font-semibold leading-relaxed">
+                  "{review.text}"
+                </p>
+                <div className="border-t border-slate-800/80 pt-3 flex items-center gap-2.5 shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-[#604058] text-white flex items-center justify-center font-bold text-[10px]">
+                    {review.name.substring(3, 5).toUpperCase()}
+                  </div>
+                  <div className="leading-none">
+                    <h4 className="text-[11px] font-bold">{review.name}</h4>
+                    <span className="text-[9px] text-slate-500">{review.role}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-4">
+            <button 
+              onClick={onStartNow}
+              className="px-6 py-2 bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold rounded-xl transition-all"
+            >
+              See all review
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      {/* 7. Reseller Banner Section */}
+      <section className="bg-white py-16 border-b border-gray-150 select-none">
+        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          
+          <div className="space-y-6 text-left">
+            <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight uppercase leading-tight">
+              BE OUR RESELLER AND <br />
+              GET MANY BENEFITS
+            </h2>
+            <p className="text-xs text-gray-500 font-semibold leading-relaxed">
+              Earn high margins by selling our custom card skins in your local store or online shop. Access wholesale pricing packages, free marketing materials, and priority artwork support.
             </p>
-            <div className="mt-4 pl-4 flex items-center gap-3 border-t border-gray-100 pt-4 shrink-0">
-              <div className="w-9 h-9 rounded-full bg-[#604058] text-white flex items-center justify-center font-bold text-xs select-none">VM</div>
-              <div className="min-w-0">
-                <h4 className="text-xs font-bold text-gray-800">Vivek Mehta</h4>
-                <p className="text-[10px] text-gray-400">Head of Operations, Odoo TechLabs</p>
+            <div className="pt-2">
+              <button 
+                onClick={onStartNow}
+                className="px-8 py-3.5 bg-black hover:bg-gray-900 text-white text-xs font-bold rounded-xl shadow-md transition-all uppercase tracking-wider cursor-pointer"
+              >
+                Become a reseller
+              </button>
+            </div>
+          </div>
+
+          {/* Visual card graphics on the right */}
+          <div className="flex items-center justify-center py-4 relative">
+            <div className="relative w-[300px] h-[190px]">
+              {/* Card A */}
+              <div className="w-[240px] aspect-[1.58/1] bg-gradient-to-tr from-[#604058] to-[#eab308] rounded-xl p-4 shadow-xl text-white absolute left-0 top-0 rotate-[-8deg] hover:rotate-0 transition-transform duration-300 flex flex-col justify-between shrink-0">
+                <span className="text-[9px] font-bold">VISA</span>
+                <span className="font-mono text-[9px] text-left">Reseller Gold Pack</span>
+              </div>
+              {/* Card B */}
+              <div className="w-[240px] aspect-[1.58/1] bg-gradient-to-tr from-[#06b6d4] to-[#7c3aed] rounded-xl p-4 shadow-2xl text-white absolute left-12 top-6 rotate-[12deg] hover:rotate-0 transition-transform duration-300 flex flex-col justify-between shrink-0">
+                <span className="text-[9px] font-bold">VISA</span>
+                <span className="font-mono text-[9px] text-left">Artist Stock Pack</span>
               </div>
             </div>
           </div>
+
         </div>
       </section>
 
-      {/* 7. Footer CTA */}
-      <section className="bg-[#604058] py-16 text-center text-white select-none">
-        <div className="max-w-xl mx-auto px-6 space-y-6">
-          <h2 className="text-3xl font-black tracking-tight">Unleash your growth potential</h2>
-          <p className="text-xs text-purple-100 font-medium leading-relaxed max-w-sm mx-auto">
-            Get started today with Odoo HRMS Portal. Setup is fully instant and free for unlimited users on your first application.
-          </p>
-          <div className="pt-2">
-            <button 
-              onClick={onStartNow}
-              className="px-8 py-3 bg-white text-[#604058] hover:bg-slate-50 text-sm font-black rounded-xl shadow-lg transition-all cursor-pointer uppercase tracking-wider"
-            >
-              Start now - It's free
-            </button>
+      {/* 8. Modern Footer */}
+      <footer className="bg-[#181d24] text-slate-400 text-xs py-10 select-none border-t border-slate-800">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="space-y-1 text-left">
+            <span className="text-white text-sm font-black tracking-widest uppercase">SKINNY.</span>
+            <p className="text-[10px] text-slate-500">Platform Custom Card Skin Technology</p>
           </div>
-        </div>
-      </section>
-
-      {/* 8. Main Dark Footer */}
-      <footer id="footer" className="bg-[#1e293b] text-slate-400 text-xs py-12 select-none border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
-          <div className="space-y-3">
-            <h4 className="text-white text-xs font-extrabold uppercase tracking-wider">Solutions</h4>
-            <ul className="space-y-1.5 text-slate-400 font-medium">
-              <li><a href="#apps" className="hover:text-white transition-colors">Accounting</a></li>
-              <li><a href="#apps" className="hover:text-white transition-colors">Timesheets</a></li>
-              <li><a href="#apps" className="hover:text-white transition-colors">Time Off Management</a></li>
-              <li><a href="#apps" className="hover:text-white transition-colors">Employee Directory</a></li>
-            </ul>
-          </div>
-          <div className="space-y-3">
-            <h4 className="text-white text-xs font-extrabold uppercase tracking-wider">Services</h4>
-            <ul className="space-y-1.5 text-slate-400 font-medium">
-              <li><a href="#advisor" className="hover:text-white transition-colors">Contact Support</a></li>
-              <li><a href="#advisor" className="hover:text-white transition-colors">Meet an Advisor</a></li>
-              <li><a href="#forum" className="hover:text-white transition-colors">Odoo Developers Forum</a></li>
-              <li><a href="#partner" className="hover:text-white transition-colors">Find a Partner</a></li>
-            </ul>
-          </div>
-          <div className="space-y-3">
-            <h4 className="text-white text-xs font-extrabold uppercase tracking-wider">Company</h4>
-            <ul className="space-y-1.5 text-slate-400 font-medium">
-              <li><a href="#about" className="hover:text-white transition-colors">About Us</a></li>
-              <li><a href="#jobs" className="hover:text-white transition-colors">Careers</a></li>
-              <li><a href="#privacy" className="hover:text-white transition-colors">Privacy Policy</a></li>
-              <li><a href="#terms" className="hover:text-white transition-colors">Terms of Service</a></li>
-            </ul>
-          </div>
-          <div className="space-y-3">
-            <h4 className="text-white text-xs font-extrabold uppercase tracking-wider">Contact</h4>
-            <ul className="space-y-1.5 text-slate-400 font-medium">
-              <li className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-slate-500" /> +91 99999 88888</li>
-              <li className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-slate-500" /> support@odooindia.com</li>
-              <li className="pt-2 text-[10px] text-slate-500 font-normal leading-relaxed">
-                Odoo India Headquarters<br />
-                Gandhinagar, Gujarat, India
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-6 border-t border-slate-800 mt-12 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[10px] font-medium text-slate-500">
-          <div>© {new Date().getFullYear()} Odoo India. All rights reserved.</div>
-          <div className="flex items-center gap-4">
-            <a href="#privacy" className="hover:text-white transition-colors">Terms</a>
-            <a href="#privacy" className="hover:text-white transition-colors">Privacy</a>
-            <a href="#privacy" className="hover:text-white transition-colors">Security</a>
+          <div className="flex items-center gap-6 text-[11px] font-bold">
+            <a href="#hero" className="hover:text-white transition-colors">Privacy Policy</a>
+            <a href="#hero" className="hover:text-white transition-colors">Terms of Service</a>
+            <a href="#hero" className="hover:text-white transition-colors">Support</a>
           </div>
         </div>
       </footer>
