@@ -205,9 +205,17 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
               }
             }
 
+            const handleDayClick = () => {
+              const localDateStr = dateObj.toLocaleDateString('en-CA');
+              setStartDate(localDateStr);
+              setEndDate(localDateStr);
+              setShowRequestModal(true);
+            };
+
             return (
               <div 
                 key={dayNum} 
+                onClick={handleDayClick}
                 className={`py-0.5 flex items-center justify-center cursor-pointer select-none transition-all ${bgClass}`}
                 title={titleText}
               >
