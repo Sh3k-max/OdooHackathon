@@ -1052,7 +1052,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                         <span className="text-sm font-extrabold text-gray-805 font-mono">{totalBusinessDays} Days</span>
                       </div>
                       <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
-                        <span className="text-[10px] text-gray-400 font-bold uppercase block text-emerald-600">Days Present (Attendance)</span>
+                        <span className="text-[10px] text-emerald-600 font-bold uppercase block">Days Present</span>
                         <span className="text-sm font-extrabold text-emerald-600 font-mono">+{daysPresent} Days</span>
                       </div>
                       <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
