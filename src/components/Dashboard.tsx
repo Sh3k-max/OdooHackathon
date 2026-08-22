@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, UserPlus, Users, Search, ClipboardList, Calendar, Play, Square, User, ShieldCheck, ChevronDown, LayoutDashboard, Bell, Activity } from 'lucide-react';
+import { LogOut, UserPlus, Users, Search, ClipboardList, Calendar, Play, Square, User, ShieldCheck, ChevronDown, LayoutDashboard, Bell } from 'lucide-react';
 import type { Company, Employee, AttendanceRecord, TimeOffRequest } from '../types';
 import { EmployeeCard } from './EmployeeCard';
 import { EmployeeDetailModal } from './EmployeeDetailModal';
@@ -361,8 +361,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <h2 className="font-extrabold text-gray-900 text-base tracking-tight">Dashboard Overview</h2>
             </div>
 
-            {/* A. Standalone Quick-Access Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
+            {/* A. Standalone Quick-Access Cards Grid (2x2 Layout) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
               
               {/* Card A: My Profile */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
@@ -477,12 +477,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </button>
               </div>
 
+              {/* Card D: Portal Information */}
+              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
+                <div className="space-y-2">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Portal Information</span>
+                  <p className="text-[10px] text-gray-550 font-medium leading-relaxed">
+                    Upload documents/transcripts directly, check real-time attendance timelines, view read-only salary structures, and manage pending leaves.
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowMyProfileModal(true);
+                  }}
+                  className="w-full py-1.5 bg-slate-50 border border-gray-200 hover:bg-slate-100 text-gray-700 text-[10px] font-bold rounded-lg transition-colors text-center uppercase tracking-wider"
+                >
+                  Manage Documents
+                </button>
+              </div>
+
             </div>
 
             {/* B. Alert Feed & Activities (Flat List with divide-y and no inner card borders) */}
             <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm text-left">
               <div className="flex items-center gap-1.5 pb-2 border-b border-gray-100 mb-2.5">
-                <Activity className="w-4 h-4 text-[#604058]" />
                 <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Alert Feed & Activities</h4>
               </div>
 
@@ -496,7 +513,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </span>
                   <div className="min-w-0">
                     <div className="text-[10px] font-bold text-gray-800 leading-tight">Attendance Check Alert</div>
-                    <p className="text-[9.5px] text-gray-400 font-medium leading-none mt-0.5">
+                    <p className="text-[9.5px] text-gray-405 font-medium leading-none mt-0.5">
                       {isCheckedIn ? `Checked IN for work. Active check-in logged at ${checkInTimeStr}.` : 'Checked OUT. Remember to clock-in for the shift.'}
                     </p>
                   </div>
@@ -509,7 +526,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </span>
                   <div className="min-w-0">
                     <div className="text-[10px] font-bold text-gray-800 leading-tight">Time Off Registry Notification</div>
-                    <p className="text-[9.5px] text-gray-400 font-medium leading-none mt-0.5 truncate">
+                    <p className="text-[9.5px] text-gray-405 font-medium leading-none mt-0.5 truncate">
                       {timeOffRequests.filter(req => req.employeeId === currentSession.id).length > 0 ? (
                         `Your leave request is currently: ${timeOffRequests.filter(req => req.employeeId === currentSession.id)[0].status.toUpperCase()}`
                       ) : (
@@ -526,20 +543,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </span>
                   <div className="min-w-0">
                     <div className="text-[10px] font-bold text-gray-800 leading-tight">Upcoming Public Holiday</div>
-                    <p className="text-[9.5px] text-gray-400 font-medium leading-none mt-0.5">
+                    <p className="text-[9.5px] text-gray-405 font-medium leading-none mt-0.5">
                       Next public holiday: Kite Festival on January 14, 2026.
                     </p>
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* C. Welcome / Footer Info Panel */}
-            <div className="bg-slate-50 border border-gray-200 rounded-xl p-5 text-xs text-gray-650 leading-relaxed font-semibold">
-              <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-1.5">Welcome to Odoo HRMS Portal</h4>
-              <p className="text-gray-500 font-medium leading-relaxed">
-                Use the quick-access cards above to manage your daily tasks. You can log your check-in timings, upload missing certifications under the profile Documents manager, check attendance salary deductions, or file sick leave requests with attachments.
-              </p>
             </div>
 
           </div>
