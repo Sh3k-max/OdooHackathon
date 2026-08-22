@@ -220,17 +220,6 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
     );
   };
 
-  // Helper to compute day count in modal
-  const getDaysCount = () => {
-    if (!startDate || !endDate) return '00.00';
-    const s = new Date(startDate);
-    const e = new Date(endDate);
-    if (isNaN(s.getTime()) || isNaN(e.getTime())) return '00.00';
-    const diffMs = e.getTime() - s.getTime();
-    const days = Math.max(1, Math.floor(diffMs / 86400000) + 1);
-    return String(days).padStart(2, '0') + '.00';
-  };
-
   // Filtered requests for Admin View
   const filteredRequests = requests.filter(req =>
     req.employeeName.toLowerCase().includes(searchQuery.toLowerCase())
@@ -480,38 +469,38 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
       {/* 5. REQUEST NEW LEAVE POPUP DIALOG MODAL */}
       {/* ======================================================== */}
       {showRequestModal && (
-        <div className="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <form 
             onSubmit={handleCreateRequest}
-            className="bg-[#141414] border border-gray-800 text-slate-100 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-scaleIn text-left flex flex-col"
+            className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden border border-gray-105 animate-scaleIn text-left"
           >
             
             {/* Modal Header */}
-            <div className="p-4 border-b border-gray-800 flex items-center justify-between bg-[#1b1b1b]">
-              <div className="flex items-center gap-1.5 font-bold text-gray-200 text-sm">
-                <Calendar className="w-4 h-4 text-sky-400" />
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+              <div className="flex items-center gap-1.5 font-bold text-gray-800 text-sm">
+                <Calendar className="w-4 h-4 text-[#604058]" />
                 <span>Time off Type Request</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowRequestModal(false)}
-                className="text-gray-400 hover:text-gray-200 p-1 hover:bg-gray-800 rounded-lg transition-colors focus:outline-none"
+                className="text-gray-400 hover:text-gray-600 p-1 hover:bg-gray-100 rounded-lg transition-colors focus:outline-none"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Modal Body Form */}
-            <div className="p-6 space-y-4 text-xs font-semibold text-gray-400">
+            <div className="p-6 space-y-4 text-xs font-semibold text-gray-600">
               
               {/* Employee Selection */}
               <div>
-                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
                   Employee
                 </label>
                 {isHR ? (
                   <select
-                    className="w-full bg-[#202020] border border-gray-700 text-sky-400 font-bold px-3 py-2 text-xs rounded-lg focus:outline-none focus:border-[#a040a0]"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] bg-white text-gray-850"
                     value={reqEmployeeId}
                     onChange={(e) => setReqEmployeeId(e.target.value)}
                   >
@@ -523,7 +512,7 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
                   <input
                     type="text"
                     disabled
-                    className="w-full bg-[#202020] border border-gray-750 text-sky-400 font-bold px-3 py-2 text-xs rounded-lg disabled:opacity-90"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 bg-gray-50 text-gray-500"
                     value={currentEmployee.name}
                   />
                 )}
@@ -531,11 +520,11 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
 
               {/* Time off Type */}
               <div>
-                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
                   Time off Type
                 </label>
                 <select
-                  className="w-full bg-[#202020] border border-gray-700 text-sky-400 font-bold px-3 py-2 text-xs rounded-lg focus:outline-none focus:border-[#a040a0]"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] bg-white text-gray-850"
                   value={reqType}
                   onChange={(e) => setReqType(e.target.value as any)}
                 >
@@ -545,24 +534,28 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
                 </select>
               </div>
 
-              {/* Validity Period */}
-              <div>
-                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
-                  Validity Period
-                </label>
-                <div className="flex items-center gap-2">
+              {/* Date Ranges */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
+                    Start Date
+                  </label>
                   <input
                     type="date"
                     required
-                    className="bg-[#202020] border border-gray-700 text-sky-400 font-bold px-2.5 py-1.5 text-xs rounded-lg focus:outline-none focus:border-[#a040a0] w-full"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] bg-white text-gray-850"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
                   />
-                  <span className="text-gray-550 text-xs">To</span>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
+                    End Date
+                  </label>
                   <input
                     type="date"
                     required
-                    className="bg-[#202020] border border-gray-700 text-sky-400 font-bold px-2.5 py-1.5 text-xs rounded-lg focus:outline-none focus:border-[#a040a0] w-full"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] bg-white text-gray-850"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
                   />
@@ -571,37 +564,34 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
 
               {/* Remarks / Reasons */}
               <div>
-                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
                   Leave remarks / reasons
                 </label>
                 <textarea
                   required
                   rows={2}
-                  className="w-full bg-[#202020] border border-gray-700 text-slate-200 font-medium px-3 py-2 text-xs rounded-lg focus:outline-none focus:border-[#a040a0] resize-none"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] bg-white text-gray-855 resize-none"
                   placeholder="Reason for requesting time off..."
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                 />
               </div>
 
-              {/* Allocation row */}
-              <div className="flex justify-between items-center bg-[#1b1b1b] border border-gray-800 rounded-lg p-2.5">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Allocation</span>
-                <span className="text-xs font-extrabold text-sky-400 font-mono">{getDaysCount()} Days</span>
-              </div>
-
               {/* Sick Leave Certificate Attachment */}
               {reqType === 'sick' && (
-                <div className="flex items-center justify-between bg-[#1b1b1b] border border-gray-800 rounded-lg p-2.5">
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Attachment</span>
-                  <div className="flex items-center gap-2">
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
+                    Attachment (For sick leave certificate)
+                  </label>
+                  
+                  <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => document.getElementById('certificate-upload-input')?.click()}
-                      className="p-1.5 bg-sky-500 hover:bg-sky-600 text-white rounded-lg transition-all"
-                      title="Upload certificate"
+                      className="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center gap-1.5 text-xs text-gray-650 transition-all font-semibold"
                     >
-                      <Upload className="w-3.5 h-3.5" />
+                      <Upload className="w-4 h-4 text-[#604058]" />
+                      Upload File
                     </button>
                     <input 
                       type="file" 
@@ -610,29 +600,33 @@ export const TimeOffTab: React.FC<TimeOffTabProps> = ({
                       className="hidden"
                       onChange={handleAttachmentUpload}
                     />
-                    <span className="text-[10px] text-gray-400 font-normal">
-                      {attachment ? 'File Selected' : '(For sick leave certificate)'}
-                    </span>
+                    {attachment ? (
+                      <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-0.5">
+                        <Check className="w-3.5 h-3.5" /> File Selected
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-gray-400 font-normal">No file chosen</span>
+                    )}
                   </div>
                 </div>
               )}
 
               {/* Info Alert on allocations */}
-              <div className="p-3 bg-purple-950/20 border border-purple-900/30 rounded-lg flex items-start gap-2 text-[10px] text-purple-200 leading-normal font-medium">
-                <Info className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+              <div className="p-3 bg-indigo-50/50 border border-indigo-100 rounded-lg flex items-start gap-2 text-[10px] text-indigo-800 leading-normal font-medium">
+                <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                 <span>
-                  Allocations remaining - Paid: {available.paid} days, Sick: {available.sick} days.
+                  Allocations for {reqType === 'sick' ? 'Sick leave (7.00 days)' : reqType === 'paid' ? 'Paid time off (24.00 days)' : 'Unpaid Leaves (Unlimited)'}. Remaining Paid balance: {available.paid} days, Sick: {available.sick} days.
                 </span>
               </div>
 
             </div>
 
             {/* Modal Footer Buttons */}
-            <div className="p-4 border-t border-gray-800 bg-[#1b1b1b] flex justify-end gap-3">
+            <div className="p-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowRequestModal(false)}
-                className="px-4 py-2 bg-[#2a2a2a] hover:bg-[#333333] border border-gray-700 text-gray-300 text-xs font-bold rounded-lg transition-colors focus:outline-none"
+                className="px-4 py-2 border border-gray-200 text-gray-750 hover:bg-gray-100 text-xs font-bold rounded-lg transition-colors focus:outline-none"
               >
                 Discard
               </button>
