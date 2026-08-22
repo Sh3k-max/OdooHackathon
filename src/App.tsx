@@ -11,6 +11,7 @@ import {
   saveEmployees,
   seedInitialData,
 } from './utils/storage';
+import { authAPI, employeeAPI, companyAPI } from './api/client';
 
 function App() {
   const [view, setView] = useState<'login' | 'signup' | 'hr-portal' | 'employee-portal' | 'reset-password'>('login');
@@ -22,11 +23,48 @@ function App() {
   // Session States
   const [session, setSession] = useState<{ role: 'hr' | 'employee'; id: string; name: string } | null>(null);
   const [employeeToReset, setEmployeeToReset] = useState<Employee | null>(null);
+  const [isLoadingSession, setIsLoadingSession] = useState(true);
 
+  // Initialize data & check session on mount
   useEffect(() => {
     seedInitialData();
-    setCompanies(getCompanies());
-    setEmployees(getEmployees());
+    const localCompanies = getCompanies();
+    const localEmployees = getEmployees();
+    setCompanies(localCompanies);
+    setEmployees(localEmployees);
+
+    const initBackendSession = async () => {
+      try {
+        // Fetch fresh company & employee data from API
+        const [apiCompanies, apiEmployees] = await Promise.all([
+          companyAPI.getAll().catch(() => null),
+          employeeAPI.getAll().catch(() => null),
+        ]);
+
+        if (apiCompanies && apiCompanies.length > 0) {
+          setCompanies(apiCompanies);
+          saveCompanies(apiCompanies);
+        }
+
+        if (apiEmployees && apiEmployees.length > 0) {
+          setEmployees(apiEmployees);
+          saveEmployees(apiEmployees);
+        }
+
+        // Verify active JWT token if available
+        const meRes = await authAPI.getMe().catch(() => null);
+        if (meRes && meRes.success && meRes.session) {
+          setSession(meRes.session);
+          setView(meRes.session.role === 'hr' ? 'hr-portal' : 'employee-portal');
+        }
+      } catch (err) {
+        console.log('[App] Starting in standalone mode:', err);
+      } finally {
+        setIsLoadingSession(false);
+      }
+    };
+
+    initBackendSession();
   }, []);
 
   const handleRegisterCompany = (newCompany: Company) => {
@@ -35,13 +73,25 @@ function App() {
     saveCompanies(updated);
   };
 
-  const handleAddEmployee = (newEmployee: Employee) => {
+  const handleAddEmployee = async (newEmployee: Employee) => {
+    try {
+      await employeeAPI.create(newEmployee);
+    } catch (err) {
+      console.warn('[App.handleAddEmployee] API create fallback:', err);
+    }
+
     const updated = [...employees, newEmployee];
     setEmployees(updated);
     saveEmployees(updated);
   };
 
-  const handleUpdateEmployee = (updatedEmployee: Employee) => {
+  const handleUpdateEmployee = async (updatedEmployee: Employee) => {
+    try {
+      await employeeAPI.update(updatedEmployee.id, updatedEmployee);
+    } catch (err) {
+      console.warn('[App.handleUpdateEmployee] API update fallback:', err);
+    }
+
     const updated = employees.map(emp => 
       emp.id === updatedEmployee.id ? updatedEmployee : emp
     );
@@ -66,12 +116,24 @@ function App() {
   };
 
   const handleLogOut = () => {
+    authAPI.logout();
     setSession(null);
     setEmployeeToReset(null);
     setView('login');
   };
 
   const isDashboard = view === 'hr-portal' || view === 'employee-portal';
+
+  if (isLoadingSession) {
+    return (
+      <div className="min-h-screen bg-[#f8f9fa] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-3 border-[#604058] border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-xs text-gray-500 font-semibold">Connecting to HRMS API...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f8f9fa] flex flex-col">

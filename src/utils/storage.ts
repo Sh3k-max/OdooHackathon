@@ -134,10 +134,9 @@ export const seedInitialData = () => {
       name: 'Odoo India',
       logo: '', 
       prefix: 'OI',
-      hrEmail: 'abesheksriramn011@gmail.com'
+      hrEmail: 'hr@odooindia.com'
     };
-    companies = [demoCompany];
-    saveCompanies(companies);
+    saveCompanies([demoCompany]);
 
     if (employees.length === 0) {
       const demoEmployees: Employee[] = [
@@ -324,19 +323,5 @@ export const seedInitialData = () => {
       ];
       saveTimeOffRequests(demoTimeOff);
     }
-  }
-
-  // Force-update existing storage for user convenience
-  const hasAbeshekCompany = companies.some(c => c.hrEmail.toLowerCase() === 'abesheksriramn011@gmail.com');
-  const hasAbeshekEmployee = employees.some(e => e.email.toLowerCase() === 'abesheksriramn011@gmail.com');
-
-  if (!hasAbeshekCompany && companies.length > 0) {
-    companies[0].hrEmail = 'abesheksriramn011@gmail.com';
-    saveCompanies(companies);
-  }
-
-  if (!hasAbeshekEmployee && employees.length > 0) {
-    employees[0].email = 'abesheksriramn011@gmail.com';
-    saveEmployees(employees);
   }
 };
