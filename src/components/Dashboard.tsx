@@ -395,7 +395,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {/* Tab 2: Attendance Logs */}
         {activeTab === 'attendance' && (
-          <AttendanceTab logs={logs} />
+          <AttendanceTab
+            logs={logs}
+            employees={employees}
+            timeOffRequests={timeOffRequests}
+            viewerRole={currentSession.role}
+            currentSessionId={currentSession.id}
+          />
         )}
 
         {/* Tab 3: Time Off Requests */}

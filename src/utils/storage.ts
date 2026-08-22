@@ -325,3 +325,31 @@ export const seedInitialData = () => {
     }
   }
 };
+
+export const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+export const getBusinessDaysInMonth = (year: number, month: number): number => {
+  let count = 0;
+  const date = new Date(year, month, 1);
+  while (date.getMonth() === month) {
+    const day = date.getDay();
+    if (day !== 0 && day !== 6) { // Not Sunday (0) or Saturday (6)
+      count++;
+    }
+    date.setDate(date.getDate() + 1);
+  }
+  return count;
+};
+
+export const getCalendarDaysInMonth = (year: number, month: number): Date[] => {
+  const list: Date[] = [];
+  const date = new Date(year, month, 1);
+  while (date.getMonth() === month) {
+    list.push(new Date(date));
+    date.setDate(date.getDate() + 1);
+  }
+  return list;
+};

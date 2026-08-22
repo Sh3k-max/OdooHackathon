@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { X, Mail, Phone, Eye, Plus, CheckCircle, Lock, ShieldAlert, Key } from 'lucide-react';
+import { X, Mail, Phone, Eye, Plus, CheckCircle, Lock, ShieldAlert, Key, FileText, CalendarCheck, AlertTriangle } from 'lucide-react';
 import type { Employee } from '../types';
+import { getAttendanceLogs, getTimeOffRequests, MONTH_NAMES, getBusinessDaysInMonth } from '../utils/storage';
 
 interface EmployeeDetailModalProps {
   employee: Employee;
@@ -86,6 +87,59 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
   const pfEmployee = Number((basicSalary * 0.12).toFixed(2));
   const pfEmployer = Number((basicSalary * 0.12).toFixed(2));
   const professionalTax = 200.00;
+
+  // Dynamic Payslip Preview Calculations
+  const currYear = new Date().getFullYear();
+  const currMonth = new Date().getMonth();
+  const currMonthName = MONTH_NAMES[currMonth];
+
+  // Present Days
+  const attendanceLogs = getAttendanceLogs();
+  const employeeLogs = attendanceLogs.filter(log => {
+    const logDate = new Date(log.date);
+    return log.employeeId === employee.id &&
+           logDate.getFullYear() === currYear &&
+           logDate.getMonth() === currMonth;
+  });
+  const daysPresent = employeeLogs.length;
+
+  // Leaves
+  const leaves = getTimeOffRequests();
+  const approvedLeaves = leaves.filter(req => {
+    if (req.employeeId !== employee.id || req.status !== 'approved') return false;
+    const start = new Date(req.startDate);
+    const end = new Date(req.endDate);
+    return (start.getFullYear() === currYear && start.getMonth() === currMonth) ||
+           (end.getFullYear() === currYear && end.getMonth() === currMonth);
+  });
+
+  let leavesCount = 0;
+  approvedLeaves.forEach(req => {
+    const start = new Date(req.startDate);
+    const end = new Date(req.endDate);
+    const temp = new Date(start);
+    while (temp <= end) {
+      if (temp.getFullYear() === currYear && temp.getMonth() === currMonth) {
+        const day = temp.getDay();
+        if (day !== 0 && day !== 6) { // Weekdays only
+          leavesCount++;
+        }
+      }
+      temp.setDate(temp.getDate() + 1);
+    }
+  });
+
+  // Total Business Days
+  const totalBusinessDays = getBusinessDaysInMonth(currYear, currMonth);
+
+  // Unpaid/Missing Days
+  const unpaidDays = Math.max(0, totalBusinessDays - daysPresent - leavesCount);
+
+  // Net Payable Days
+  const netPayableDays = Math.min(totalBusinessDays, daysPresent + leavesCount);
+
+  // Payable Salary = (monthWage / totalBusinessDays) * netPayableDays
+  const payableSalary = Number(((monthWage / totalBusinessDays) * netPayableDays).toFixed(2));
 
   const handleImageUploadClick = () => {
     if (canEditDetails) {
@@ -912,6 +966,56 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                         <span className="text-right font-mono self-end">
                           <strong className="text-gray-700">{professionalTax.toFixed(2)} ₹</strong>
                         </span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Attendance-Based Payslip Preview Card */}
+                  <div className="mt-8 pt-6 border-t border-gray-150 space-y-4">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4.5 h-4.5 text-[#604058]" />
+                      <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Attendance-Based Payslip Preview ({currMonthName} {currYear})</h4>
+                    </div>
+
+                    <div className="bg-slate-50 border border-gray-200 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-bold text-gray-700">
+                      <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase block">Scheduled Work Days</span>
+                        <span className="text-sm font-extrabold text-gray-805 font-mono">{totalBusinessDays} Days</span>
+                      </div>
+                      <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase block text-emerald-600">Days Present (Attendance)</span>
+                        <span className="text-sm font-extrabold text-emerald-600 font-mono">+{daysPresent} Days</span>
+                      </div>
+                      <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase block text-blue-600">Paid Leave Days</span>
+                        <span className="text-sm font-extrabold text-blue-600 font-mono">+{leavesCount} Days</span>
+                      </div>
+                      <div className="bg-white border border-gray-150 rounded-lg p-3 space-y-1">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase block text-red-500">Unpaid / Missing Days</span>
+                        <span className="text-sm font-extrabold text-red-550 font-mono">-{unpaidDays} Days</span>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-100/50 border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row justify-between items-center gap-4">
+                      <div className="space-y-1 max-w-md text-left">
+                        <div className="text-xs font-extrabold text-gray-800 flex items-center gap-1.5">
+                          <CalendarCheck className="w-4 h-4 text-emerald-600" />
+                          <span>Net Payable Days: {netPayableDays} / {totalBusinessDays} Days</span>
+                        </div>
+                        <p className="text-[10px] text-gray-500 leading-normal font-medium">
+                          Missing attendance logs or unpaid leaves automatically reduce the payable salary calculation for the month.
+                          Formula: <code>(Month Wage / Scheduled Days) * Net Payable Days</code>.
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase block mb-1">Payable Salary Payout</span>
+                        <span className="text-xl font-extrabold text-[#604058] font-mono">{payableSalary.toLocaleString('en-IN', { minimumFractionDigits: 2 })} ₹</span>
+                        {unpaidDays > 0 && (
+                          <span className="text-[9px] text-red-500 font-bold block mt-1 flex items-center gap-0.5 justify-end">
+                            <AlertTriangle className="w-3 h-3 text-red-500" />
+                            Reduced by {((monthWage / totalBusinessDays) * unpaidDays).toFixed(2)} ₹ due to missing days
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
