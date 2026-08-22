@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Eye, EyeOff, Upload, CheckCircle, ShieldCheck, ArrowLeft, KeyRound, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Upload, CheckCircle, ArrowLeft, KeyRound, Sparkles, RefreshCw } from 'lucide-react';
 import type { Company } from '../types';
 import { getCompanyPrefix } from '../utils/storage';
 import { authAPI } from '../api/client';
@@ -34,6 +34,8 @@ export const SignupCard: React.FC<SignupCardProps> = ({
   // OTP Verification state
   const [otpCode, setOtpCode] = useState('');
   const [receivedOtpDemo, setReceivedOtpDemo] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendMsg, setResendMsg] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -59,6 +61,7 @@ export const SignupCard: React.FC<SignupCardProps> = ({
   const handleInitialSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setResendMsg('');
 
     if (!companyName.trim() || !email.trim() || !phone.trim() || !password.trim()) {
       setError('Please fill in all fields.');
@@ -90,7 +93,6 @@ export const SignupCard: React.FC<SignupCardProps> = ({
       setIsLoading(false);
       if (res.verification?.otpCode) {
         setReceivedOtpDemo(res.verification.otpCode);
-        // Do not auto-fill otpCode for production/real flow
       }
 
       // Transition to OTP verification step
@@ -98,16 +100,7 @@ export const SignupCard: React.FC<SignupCardProps> = ({
     } catch (apiError: any) {
       setIsLoading(false);
 
-      // If this is an API validation error (server responded with an error message),
-      // show it to the user — do NOT fall through to the local offline fallback.
       if (apiError.message) {
-        // Special case: if the company already exists (user went back and re-submitted),
-        // just go to the OTP step again instead of re-registering.
-        if (apiError.message.toLowerCase().includes('already exists')) {
-          setError('');
-          setStep('otp');
-          return;
-        }
         setError(apiError.message);
         return;
       }
@@ -136,6 +129,31 @@ export const SignupCard: React.FC<SignupCardProps> = ({
     }
   };
 
+  const handleResendOTP = async () => {
+    if (resendCooldown > 0 || isLoading) return;
+    setError('');
+    setResendMsg('');
+    setIsLoading(true);
+    try {
+      await authAPI.sendOTP(email.trim(), 'COMPANY_SIGNUP');
+      setIsLoading(false);
+      setResendMsg('New verification code sent to your email!');
+      setResendCooldown(30);
+      const interval = setInterval(() => {
+        setResendCooldown((prev) => {
+          if (prev <= 1) {
+            clearInterval(interval);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } catch (err: any) {
+      setIsLoading(false);
+      setError(err.message || 'Failed to resend verification code.');
+    }
+  };
+
   const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -154,7 +172,7 @@ export const SignupCard: React.FC<SignupCardProps> = ({
 
       const prefix = getCompanyPrefix(companyName);
       const newCompany: Company = {
-        id: res.session.companyId || 'company_' + Date.now(),
+        id: res.session?.companyId || 'company_' + Date.now(),
         name: companyName,
         logo: logoBase64 || '',
         prefix: prefix,
@@ -183,6 +201,12 @@ export const SignupCard: React.FC<SignupCardProps> = ({
         </div>
       )}
 
+      {resendMsg && (
+        <div className="mb-4 p-3 rounded-lg bg-blue-50 border border-blue-100 text-xs text-blue-700 font-medium">
+          {resendMsg}
+        </div>
+      )}
+
       {success && (
         <div className="mb-4 p-3 rounded-lg bg-green-50 border border-green-100 flex items-center gap-2 text-xs text-green-800">
           <CheckCircle className="w-4 h-4 shrink-0 text-green-600 animate-bounce" />
@@ -190,50 +214,151 @@ export const SignupCard: React.FC<SignupCardProps> = ({
         </div>
       )}
 
-      <form onSubmit={handleSignup} className="space-y-3.5 text-left">
-        <div>
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="companyName">
-                Company Name
-              </label>
-              <input
-                id="companyName"
-                type="text"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
-                placeholder="Enter Company Name"
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-              />
-            </div>
-
-            <div
-              onClick={triggerFileInput}
-              className="h-[34px] w-[34px] flex items-center justify-center border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer shrink-0 animate-pulse-slow"
-              title="Upload Logo"
-            >
-              <input
-                type="file"
-                accept="image/*"
-                ref={fileInputRef}
-                className="hidden"
-                onChange={handleLogoUpload}
-              />
-              {logoBase64 ? (
-                <img
-                  src={logoBase64}
-                  alt="Logo Preview"
-                  className="w-full h-full object-contain rounded-lg p-0.5"
+      {step === 'form' ? (
+        <form onSubmit={handleInitialSignup} className="space-y-3.5 text-left">
+          <div>
+            <div className="flex items-end gap-3">
+              <div className="flex-1">
+                <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="companyName">
+                  Company Name
+                </label>
+                <input
+                  id="companyName"
+                  type="text"
+                  required
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
+                  placeholder="Enter Company Name"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
                 />
-              ) : (
-                <Upload className="w-4 h-4 text-[#604058]" />
-              )}
+              </div>
+
+              <div
+                onClick={triggerFileInput}
+                className="h-[34px] w-[34px] flex items-center justify-center border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer shrink-0 animate-pulse-slow"
+                title="Upload Logo"
+              >
+                <input
+                  type="file"
+                  accept="image/*"
+                  ref={fileInputRef}
+                  className="hidden"
+                  onChange={handleLogoUpload}
+                />
+                {logoBase64 ? (
+                  <img
+                    src={logoBase64}
+                    alt="Logo Preview"
+                    className="w-full h-full object-contain rounded-lg p-0.5"
+                  />
+                ) : (
+                  <Upload className="w-4 h-4 text-[#604058]" />
+                )}
+              </div>
+            </div>
+            <p className="text-[9px] text-gray-400 mt-1 font-medium leading-none">
+              Logo should be horizontal (e.g. 200x50px, matching default layout).
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="email">
+              Work / HR Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
+              placeholder="hr@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="phone">
+              Phone Number
+            </label>
+            <input
+              id="phone"
+              type="tel"
+              required
+              className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
+              placeholder="e.g. +91 9876543210"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="password">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
             </div>
           </div>
-          <p className="text-[9px] text-gray-400 mt-1 font-medium leading-none">
-            Logo should be horizontal (e.g. 200x50px, matching default layout).
-          </p>
-        </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="confirmPassword">
+              Confirm Password
+            </label>
+            <div className="relative">
+              <input
+                id="confirmPassword"
+                type={showConfirmPassword ? 'text' : 'password'}
+                required
+                className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
+                placeholder="••••••••"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              >
+                {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full py-2.5 bg-[#604058] hover:bg-[#4d3346] text-white font-bold text-xs tracking-wider rounded-lg transition-all shadow-md uppercase disabled:opacity-50 mt-2"
+          >
+            {isLoading ? (
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
+            ) : (
+              'CONTINUE TO VERIFICATION'
+            )}
+          </button>
+        </form>
+      ) : (
+        <div className="space-y-4">
+          <div className="text-center">
+            <h3 className="text-sm font-bold text-gray-800">Email Verification</h3>
+            <p className="text-xs text-gray-500 mt-1">
+              We sent a 6-digit OTP code to <span className="font-semibold text-gray-700">{email}</span>.
+            </p>
+          </div>
 
           {receivedOtpDemo && (
             <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
@@ -271,6 +396,19 @@ export const SignupCard: React.FC<SignupCardProps> = ({
               </div>
             </div>
 
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-500">Didn't receive the email?</span>
+              <button
+                type="button"
+                onClick={handleResendOTP}
+                disabled={resendCooldown > 0 || isLoading}
+                className="text-[#604058] hover:text-[#4d3346] font-semibold flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
+                {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+              </button>
+            </div>
+
             <button
               type="submit"
               disabled={isLoading || otpCode.length !== 6}
@@ -285,7 +423,11 @@ export const SignupCard: React.FC<SignupCardProps> = ({
 
             <button
               type="button"
-              onClick={() => setStep('form')}
+              onClick={() => {
+                setStep('form');
+                setError('');
+                setResendMsg('');
+              }}
               className="w-full text-center text-xs text-gray-500 hover:text-gray-700 font-medium flex items-center justify-center gap-1 mt-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Edit Details

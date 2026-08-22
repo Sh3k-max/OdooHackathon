@@ -17,7 +17,7 @@ import {
 import { authAPI, employeeAPI, companyAPI } from './api/client';
 
 function App() {
-  const [view, setView] = useState<'landing' | 'login' | 'signup' | 'hr-portal' | 'employee-portal' | 'reset-password'>('landing');
+  const [view, setView] = useState<'landing' | 'login' | 'signup' | 'hr-portal' | 'employee-portal' | 'reset-password' | 'forgot-password'>('landing');
   
   // Data States — start empty; only populate after login
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -27,7 +27,7 @@ function App() {
   const [session, setSession] = useState<{ role: 'hr' | 'employee'; id: string; name: string; companyId: string; companyName: string } | null>(null);
   const [employeeToReset, setEmployeeToReset] = useState<Employee | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
-  const [isBackendAvailable, setIsBackendAvailable] = useState(false);
+  const [, setIsBackendAvailable] = useState(false);
 
   // Initialize data & check session on mount
   useEffect(() => {
@@ -199,7 +199,7 @@ function App() {
     // Clear employee/company list so next login starts fresh
     setEmployees([]);
     setCompanies([]);
-    setView('login');
+    setView('landing');
   };
 
   const isDashboard = view === 'hr-portal' || view === 'employee-portal';

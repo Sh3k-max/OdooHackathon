@@ -8,15 +8,18 @@ export const sendOnboardingEmail = async (
   firstName: string,
   companyName: string
 ) => {
-  const host = process.env.SMTP_HOST;
+  const host = process.env.SMTP_HOST?.trim();
   const port = Number(process.env.SMTP_PORT) || 587;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  const secure = process.env.SMTP_SECURE === 'true';
-  const from = process.env.SMTP_FROM || `"Odoo HRMS Security" <noreply@odooindia.com>`;
+  const user = process.env.SMTP_USER?.trim();
+  // Strip spaces often present in Google App Passwords (e.g., "abcd efgh ijkl mnop")
+  const pass = process.env.SMTP_PASS?.replace(/\s+/g, '').trim();
+  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
+  // If host is Gmail, default sender to the authenticated user email to prevent Gmail 535/550 reject
+  const isGmail = host?.includes('gmail') || user?.includes('@gmail');
+  const from = process.env.SMTP_FROM || (user ? `"Odoo HRMS" <${user}>` : `"Odoo HRMS Security" <noreply@odooindia.com>`);
 
   const mailOptions = {
-    from,
+    from: isGmail && user ? `"Odoo HRMS" <${user}>` : from,
     to: personalEmail,
     subject: `Welcome to ${companyName} - Your HRMS Login Credentials`,
     text: `Hello ${firstName},
@@ -81,15 +84,17 @@ ${companyName}`,
   }
 
   try {
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: {
-        user,
-        pass
-      }
-    });
+    const transporter = isGmail
+      ? nodemailer.createTransport({
+          service: 'gmail',
+          auth: { user, pass }
+        })
+      : nodemailer.createTransport({
+          host,
+          port,
+          secure,
+          auth: { user, pass }
+        });
 
     const info = await transporter.sendMail(mailOptions);
     console.log(`✉️  [MAIL] Onboarding email successfully sent to ${personalEmail} (Message ID: ${info.messageId})`);
@@ -105,15 +110,17 @@ export const sendSignupOTPEmail = async (
   otpCode: string,
   companyName: string
 ) => {
-  const host = process.env.SMTP_HOST;
+  const host = process.env.SMTP_HOST?.trim();
   const port = Number(process.env.SMTP_PORT) || 587;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  const secure = process.env.SMTP_SECURE === 'true';
-  const from = process.env.SMTP_FROM || `"Odoo HRMS Security" <noreply@odooindia.com>`;
+  const user = process.env.SMTP_USER?.trim();
+  // Strip spaces often present in Google App Passwords
+  const pass = process.env.SMTP_PASS?.replace(/\s+/g, '').trim();
+  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
+  const isGmail = host?.includes('gmail') || user?.includes('@gmail');
+  const from = process.env.SMTP_FROM || (user ? `"Odoo HRMS" <${user}>` : `"Odoo HRMS Security" <noreply@odooindia.com>`);
 
   const mailOptions = {
-    from,
+    from: isGmail && user ? `"Odoo HRMS" <${user}>` : from,
     to: email,
     subject: `Verify Your HRMS Registry Registration Code`,
     text: `Your Odoo HRMS registration code for ${companyName} is: ${otpCode}\nThis code will expire in 10 minutes.`,
@@ -126,7 +133,7 @@ export const sendSignupOTPEmail = async (
         <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
         <p>Hello,</p>
         <p>Thank you for registering <strong>${companyName}</strong> on our HRMS platform. Please use the verification code below to complete your registration:</p>
-        <div style="text-align: center; background-color: #f8f9fa; border: 1px dashed #604058; padding: 15px; border-radius: 6px; margin: 20px 0; font-size: 24px; font-weight: bold; letter-spacing: 4px; color: #604058;">
+        <div style="text-align: center; background-color: #f8f9fa; border: 1px dashed #604058; padding: 15px; border-radius: 6px; margin: 20px 0; font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #604058;">
           ${otpCode}
         </div>
         <p style="font-size: 12px; color: #777;">This code is valid for 10 minutes. If you did not request this registration, please ignore this email.</p>
@@ -147,15 +154,17 @@ export const sendSignupOTPEmail = async (
   }
 
   try {
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: {
-        user,
-        pass
-      }
-    });
+    const transporter = isGmail
+      ? nodemailer.createTransport({
+          service: 'gmail',
+          auth: { user, pass }
+        })
+      : nodemailer.createTransport({
+          host,
+          port,
+          secure,
+          auth: { user, pass }
+        });
 
     const info = await transporter.sendMail(mailOptions);
     console.log(`✉️  [MAIL] OTP registration email successfully sent to ${email} (Message ID: ${info.messageId})`);

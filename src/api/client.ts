@@ -1,6 +1,6 @@
 import type { Company, Employee, AttendanceRecord, TimeOffRequest } from '../types';
 
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = (import.meta.env.VITE_API_URL as string) || 'http://localhost:5000/api';
 
 /**
  * Helper to get saved JWT Token

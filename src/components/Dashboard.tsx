@@ -184,8 +184,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       try {
         const res = await attendanceAPI.checkOut({
           employeeId: currentSession.id,
-          employeeName: currentSession.name,
-          companyId: activeCompany.id,
+          recordId: currentRecordId || undefined,
         });
 
         if (res.record) {
@@ -560,7 +559,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
             requests={timeOffRequests}
             employees={employees}
             currentEmployee={currentSession}
-            requests={timeOffRequests}
             onApplyTimeOff={handleApplyTimeOff}
             onApproveRequest={handleApproveTimeOffRequest}
           />

@@ -47,33 +47,46 @@ export const authController = {
 
       // Check if HR email already registered
       const existing = db.companies.findByEmail(email);
-      if (existing) {
-        res.status(409).json({
-          success: false,
-          message: 'A company with this HR email address already exists.'
-        });
-        return;
-      }
-
-      const prefix = getCompanyPrefix(companyName);
-      const passwordHash = await hashPassword(password);
+      let companyId: string;
       const now = new Date().toISOString();
 
-      const companyId = 'comp_' + Date.now();
-      const newCompany: Company = {
-        id: companyId,
-        name: companyName.trim(),
-        logo: logo || '',
-        prefix,
-        hrEmail: email.trim().toLowerCase(),
-        hrPasswordHash: passwordHash,
-        phone: phone ? phone.trim() : '',
-        isVerified: false,
-        createdAt: now,
-        updatedAt: now
-      };
-
-      db.companies.create(newCompany);
+      if (existing) {
+        if (existing.isVerified) {
+          res.status(409).json({
+            success: false,
+            message: 'A verified company with this HR email already exists. Please sign in.'
+          });
+          return;
+        }
+        // Unverified company re-submitting details: update and send fresh OTP
+        companyId = existing.id;
+        const passwordHash = await hashPassword(password);
+        db.companies.update(companyId, {
+          name: companyName.trim(),
+          logo: logo || existing.logo,
+          prefix: getCompanyPrefix(companyName),
+          hrPasswordHash: passwordHash,
+          phone: phone ? phone.trim() : existing.phone,
+          updatedAt: now
+        });
+      } else {
+        const prefix = getCompanyPrefix(companyName);
+        const passwordHash = await hashPassword(password);
+        companyId = 'comp_' + Date.now();
+        const newCompany: Company = {
+          id: companyId,
+          name: companyName.trim(),
+          logo: logo || '',
+          prefix,
+          hrEmail: email.trim().toLowerCase(),
+          hrPasswordHash: passwordHash,
+          phone: phone ? phone.trim() : '',
+          isVerified: false,
+          createdAt: now,
+          updatedAt: now
+        };
+        db.companies.create(newCompany);
+      }
 
       // Generate 6-digit OTP (expires in 10 minutes)
       const otpCode = generateOTPCode();
@@ -113,17 +126,19 @@ export const authController = {
       console.log(`[OTP CODE]: ${otpCode} (Valid for 10 min)`);
       console.log(`========================================\n`);
 
+      const savedCompany = db.companies.findById(companyId);
+
       res.status(201).json({
         success: true,
         message: 'Company registered successfully. Verification code sent.',
-        company: {
-          id: newCompany.id,
-          name: newCompany.name,
-          prefix: newCompany.prefix,
-          hrEmail: newCompany.hrEmail,
-          logo: newCompany.logo
-        },
-        // Return metadata for verification context (Omit returning otpCode for production/real flow)
+        company: savedCompany ? {
+          id: savedCompany.id,
+          name: savedCompany.name,
+          prefix: savedCompany.prefix,
+          hrEmail: savedCompany.hrEmail,
+          logo: savedCompany.logo
+        } : undefined,
+        // Return metadata for verification context
         verification: {
           identifier: email,
           expiresInMinutes: 10
@@ -510,8 +525,23 @@ export const authController = {
         userAgent: req.headers['user-agent']
       });
 
+      // Dispatch email if identifier is an email address or employee login ID
+      let targetEmail = identifier.trim().toLowerCase();
+      if (!targetEmail.includes('@')) {
+        const emp = db.employees.findByLoginId(identifier.trim());
+        if (emp?.email) {
+          targetEmail = emp.email;
+        }
+      }
+
+      if (targetEmail.includes('@')) {
+        await sendSignupOTPEmail(targetEmail, otpCode, 'DayFlow HRMS').catch(err => {
+          console.error('Failed to send OTP email:', err);
+        });
+      }
+
       console.log(`\n========================================`);
-      console.log(`[OTP SENT] To: ${identifier}`);
+      console.log(`[OTP SENT] To: ${identifier} (${targetEmail})`);
       console.log(`[PURPOSE]: ${purpose}`);
       console.log(`[CODE]: ${otpCode} (Valid 10 min)`);
       console.log(`========================================\n`);
