@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar, ClipboardList, Search, ChevronLeft, ChevronRight, Clock, ArrowUpRight } from 'lucide-react';
+import { ClipboardList, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { AttendanceRecord, Employee, TimeOffRequest } from '../types';
 import { MONTH_NAMES, getBusinessDaysInMonth, getCalendarDaysInMonth } from '../utils/storage';
 
@@ -153,10 +153,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       <div className="flex items-center justify-between pb-4 border-b border-gray-100 shrink-0">
         <div className="flex items-center gap-2">
           <ClipboardList className="w-5 h-5 text-[#604058]" />
-          <h2 className="font-extrabold text-gray-900 text-base tracking-tight">Attendance Manager</h2>
-        </div>
-        <div className="text-[10px] bg-[#604058]/5 border border-[#604058]/10 text-[#604058] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
-          {isHR ? 'Admin Overview' : 'My Logs'}
+          <h2 className="font-extrabold text-gray-900 text-base tracking-tight">Attendance</h2>
         </div>
       </div>
 
@@ -280,66 +277,33 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
       {/* 2. EMPLOYEE VIEW */}
       {/* ======================================================== */}
       {!isHR && (
-        <div className="space-y-6 animate-fadeIn">
+        <div className="space-y-4 animate-fadeIn">
           
-          {/* KPI Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Month Navigation & Summary KPIs Toolbar (Same Line) */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-3">
             
-            <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-xl p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 block mb-0.5">Days Present</span>
-                <span className="text-base font-extrabold text-gray-800">{daysPresentCount} days</span>
-              </div>
-            </div>
-
-            <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-xl p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <Calendar className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 block mb-0.5">Leave Count</span>
-                <span className="text-base font-extrabold text-gray-800">{leaveDaysCount} days</span>
-              </div>
-            </div>
-
-            <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-xl p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <ArrowUpRight className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 block mb-0.5">Total Working Days</span>
-                <span className="text-base font-extrabold text-gray-800">{totalWorkingDaysCount} days</span>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Month Navigation Panel */}
-          <div className="flex items-center justify-between pb-1">
-            <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1">
+            {/* Left: Navigation Controls */}
+            <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1 shrink-0 shadow-sm">
               <button
                 onClick={() => changeMonth(-1)}
-                className="p-1 hover:bg-gray-200 rounded text-gray-600 transition-colors"
+                className="p-1 hover:bg-gray-200 rounded text-gray-650 transition-colors"
                 title="Previous Month"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               
               <select
-                className="bg-transparent text-xs font-bold text-gray-700 px-2 py-0.5 border-none outline-none focus:ring-0 cursor-pointer"
+                className="bg-transparent text-xs font-bold text-gray-700 px-2 py-0.5 border-none outline-none cursor-pointer focus:ring-0"
                 value={filterMonth}
                 onChange={(e) => setFilterMonth(Number(e.target.value))}
               >
                 {MONTH_NAMES.map((name, index) => (
-                  <option key={index} value={index}>{name}</option>
+                  <option key={index} value={index}>{name.substring(0, 3)}</option>
                 ))}
               </select>
 
               <select
-                className="bg-transparent text-xs font-bold text-gray-700 px-2 py-0.5 border-none outline-none focus:ring-0 cursor-pointer"
+                className="bg-transparent text-xs font-bold text-gray-700 px-2 py-0.5 border-none outline-none cursor-pointer focus:ring-0"
                 value={filterYear}
                 onChange={(e) => setFilterYear(Number(e.target.value))}
               >
@@ -350,16 +314,31 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
 
               <button
                 onClick={() => changeMonth(1)}
-                className="p-1 hover:bg-gray-200 rounded text-gray-600 transition-colors"
+                className="p-1 hover:bg-gray-200 rounded text-gray-650 transition-colors"
                 title="Next Month"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="text-xs font-bold text-gray-500 font-mono">
-              {MONTH_NAMES[filterMonth]} {filterYear}
+            {/* Right: Summary KPIs (Same Line) */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                <span className="text-[10px] uppercase font-bold text-gray-400">Count of days present</span>
+                <span className="text-xs font-extrabold text-gray-800 font-mono">{daysPresentCount}</span>
+              </div>
+
+              <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                <span className="text-[10px] uppercase font-bold text-gray-400">Leave count</span>
+                <span className="text-xs font-extrabold text-gray-800 font-mono">{leaveDaysCount}</span>
+              </div>
+
+              <div className="bg-[#604058]/5 border border-[#604058]/10 rounded-lg px-3 py-1.5 flex items-center gap-2">
+                <span className="text-[10px] uppercase font-bold text-gray-400">Total working days</span>
+                <span className="text-xs font-extrabold text-gray-800 font-mono">{totalWorkingDaysCount}</span>
+              </div>
             </div>
+
           </div>
 
           {/* Calendar List Table */}
