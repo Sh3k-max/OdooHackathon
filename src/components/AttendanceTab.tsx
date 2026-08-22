@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ClipboardList, Search } from 'lucide-react';
+import { ClipboardList, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { AttendanceRecord, Employee, TimeOffRequest } from '../types';
 import { MONTH_NAMES, getBusinessDaysInMonth, getCalendarDaysInMonth } from '../utils/storage';
 
@@ -187,15 +187,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1 shadow-sm">
               <button
                 onClick={() => changeDate(-1)}
-                className="px-2 py-0.5 hover:bg-gray-200 rounded text-gray-700 transition-colors font-bold text-xs"
+                className="w-7 h-7 flex items-center justify-center bg-[#604058]/5 hover:bg-[#604058]/10 text-[#604058] border border-[#604058]/10 rounded transition-colors"
+                title="Previous Day"
               >
-                &lt;-
+                <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={() => changeDate(1)}
-                className="px-2 py-0.5 hover:bg-gray-200 rounded text-gray-700 transition-colors font-bold text-xs"
+                className="w-7 h-7 flex items-center justify-center bg-[#604058]/5 hover:bg-[#604058]/10 text-[#604058] border border-[#604058]/10 rounded transition-colors"
+                title="Next Day"
               >
-                -&gt;
+                <ChevronRight className="w-4 h-4" />
               </button>
               
               <input 
@@ -294,15 +296,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1 shrink-0 shadow-sm">
               <button
                 onClick={() => changeMonth(-1)}
-                className="px-2 py-0.5 hover:bg-gray-200 rounded text-gray-700 transition-colors font-bold text-xs"
+                className="w-7 h-7 flex items-center justify-center bg-[#604058]/5 hover:bg-[#604058]/10 text-[#604058] border border-[#604058]/10 rounded transition-colors"
+                title="Previous Month"
               >
-                &lt;-
+                <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={() => changeMonth(1)}
-                className="px-2 py-0.5 hover:bg-gray-200 rounded text-gray-700 transition-colors font-bold text-xs"
+                className="w-7 h-7 flex items-center justify-center bg-[#604058]/5 hover:bg-[#604058]/10 text-[#604058] border border-[#604058]/10 rounded transition-colors"
+                title="Next Month"
               >
-                -&gt;
+                <ChevronRight className="w-4 h-4" />
               </button>
               
               <select
