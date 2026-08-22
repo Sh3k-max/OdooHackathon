@@ -97,8 +97,8 @@ export const saveEmployees = (employees: Employee[]) => {
 
 // Seed initial demo data if empty
 export const seedInitialData = () => {
-  const companies = getCompanies();
-  const employees = getEmployees();
+  let companies = getCompanies();
+  let employees = getEmployees();
 
   // If no companies exist, let's seed a default company "Odoo India" and a sample employee
   if (companies.length === 0) {
@@ -107,9 +107,10 @@ export const seedInitialData = () => {
       name: 'Odoo India',
       logo: '', // Use built-in placeholder or custom SVG
       prefix: 'OI',
-      hrEmail: 'hr@odooindia.com'
+      hrEmail: 'abesheksriramn011@gmail.com'
     };
-    saveCompanies([demoCompany]);
+    companies = [demoCompany];
+    saveCompanies(companies);
 
     if (employees.length === 0) {
       const demoEmployee: Employee = {
@@ -117,7 +118,7 @@ export const seedInitialData = () => {
         loginId: 'OIJODO20220001', // Example from wireframe
         firstName: 'John',
         lastName: 'Doe',
-        email: 'john.doe@odooindia.com',
+        email: 'abesheksriramn011@gmail.com',
         phone: '9876543210',
         yearOfJoining: 2022,
         serialNo: 1,
@@ -125,7 +126,22 @@ export const seedInitialData = () => {
         isTempPassword: true, // Forces password change on login
         companyId: 'demo-company-id'
       };
-      saveEmployees([demoEmployee]);
+      employees = [demoEmployee];
+      saveEmployees(employees);
     }
+  }
+
+  // Force-update existing storage for user convenience
+  const hasAbeshekCompany = companies.some(c => c.hrEmail.toLowerCase() === 'abesheksriramn011@gmail.com');
+  const hasAbeshekEmployee = employees.some(e => e.email.toLowerCase() === 'abesheksriramn011@gmail.com');
+
+  if (!hasAbeshekCompany && companies.length > 0) {
+    companies[0].hrEmail = 'abesheksriramn011@gmail.com';
+    saveCompanies(companies);
+  }
+
+  if (!hasAbeshekEmployee && employees.length > 0) {
+    employees[0].email = 'abesheksriramn011@gmail.com';
+    saveEmployees(employees);
   }
 };
