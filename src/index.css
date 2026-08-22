@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    background-color: #f8f9fa;
+  }
+}
+
+/* Odoo brand color style definitions */
+.text-odoo {
+  color: #604058;
+}
+
+.bg-odoo {
+  background-color: #604058;
+}
+
+.border-odoo {
+  border-color: #604058;
+}
+
+.focus-ring-odoo:focus {
+  outline: none;
+  border-color: #604058;
+  box-shadow: 0 0 0 2px rgba(96, 64, 88, 0.15);
+}
