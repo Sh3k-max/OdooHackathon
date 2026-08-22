@@ -25,14 +25,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex justify-between items-center h-10">
             {/* Logo */}
             <div className="flex-shrink-0 flex items-center">
-              <a className="text-2xl font-black tracking-tighter text-gray-900" href="#">SKINNY.</a>
+              <img src="/logo.png" alt="Odoo Logo" className="h-8 w-auto object-contain cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
             </div>
             
             {/* Desktop Nav */}
             <nav className="hidden md:flex space-x-10">
               <a className="text-base font-semibold text-[#604058] border-b-2 border-[#604058] pb-1" href="#hero">Home</a>
               <a className="text-base font-medium text-gray-500 hover:text-gray-900 transition-colors" href="#features">Product</a>
-              <a className="text-base font-medium text-gray-500 hover:text-gray-900 transition-colors" href="#stocks">Shop</a>
+              <a className="text-base font-medium text-gray-500 hover:text-gray-900 transition-colors" href="#stocks">Portal Modules</a>
               <a className="text-base font-medium text-gray-500 hover:text-gray-900 transition-colors" href="#materials">Contact</a>
             </nav>
 
@@ -41,7 +41,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {isLoggedIn ? (
                 <button 
                   onClick={onGoToDashboard}
-                  className="inline-flex items-center justify-center px-5 py-2.5 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-full shadow-sm transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center px-5 py-2.5 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-full shadow-sm transition-all cursor-pointer border-none"
                 >
                   Go to Dashboard
                 </button>
@@ -49,7 +49,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <>
                   <button 
                     onClick={onSignIn}
-                    className="text-xs font-bold text-gray-600 hover:text-[#604058] transition-colors px-2"
+                    className="text-xs font-bold text-gray-600 hover:text-[#604058] transition-colors px-2 border-none bg-transparent cursor-pointer"
                   >
                     Sign in
                   </button>
@@ -57,7 +57,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     onClick={onStartNow}
                     className="inline-flex items-center justify-center px-6 py-2.5 border border-gray-300 rounded-full text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 transition-all cursor-pointer"
                   >
-                    Be a reseller
+                    Be a partner
                   </button>
                 </>
               )}
@@ -74,16 +74,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             
             {/* Text Content */}
             <div className="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left">
-              <h1 className="text-5xl tracking-tight font-extrabold text-gray-900 sm:text-6xl md:text-7xl lg:text-[80px] leading-[1.1] uppercase">
-                <span className="block">CUSTOM SKIN</span>
+              <h1 className="text-5xl tracking-tight font-extrabold text-gray-900 sm:text-6xl md:text-7xl lg:text-[76px] leading-[1.1] uppercase">
+                <span className="block">CUSTOM PORTAL</span>
                 <span className="block">FOR YOUR</span>
                 <span className="block">
-                  CARD <span className="text-[#604058] text-6xl align-top leading-none">✦</span>
+                  TEAM <span className="text-[#604058] text-6xl align-top leading-none">✦</span>
                 </span>
               </h1>
               <p className="mt-6 text-lg text-gray-500 sm:max-w-xl sm:mx-auto lg:mx-0 font-medium">
-                Upload your photo and get your custom<br />
-                skin for your card only <span className="font-bold text-gray-900">$10.</span>
+                Manage your employees, track check-ins, and<br />
+                issue locked payslips with DayFlow for only <span className="font-bold text-gray-900">$10/mo.</span>
               </p>
               
               <div className="mt-8 sm:max-w-lg sm:mx-auto sm:text-center lg:text-left lg:mx-0 flex items-center space-x-4">
@@ -93,7 +93,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <img alt="User 3" className="inline-block h-10 w-10 rounded-full ring-2 ring-white object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIGjZqwlpVELZh-N6bRcYwqTVlSNXlsdsH0-N3G-3gGmJwNrSAxg33h2ugXnEafM4tYSkQJoq5EM4hcbbxt883dqaYEqcqk5wldxgaOCh4rlPsyVXDFZyb-QMrM7obRolHQJ2fS8mFts0K7eOga20WkyPE6esHpZUIO0GNO78R2qiJKRY74fGjhEVbSFCFvVQg4MqGe62TxljmQkdstwF_2O8yh1UgebCAdl_ciutfKnvZLatUwAQ3yg" />
                 </div>
                 <div className="text-sm text-left">
-                  <p className="text-gray-500 font-medium">Join our community</p>
+                  <p className="text-gray-500 font-medium">Join 2k+ active companies</p>
                   <p className="text-gray-900 font-semibold">We're waiting for you</p>
                 </div>
               </div>
@@ -113,7 +113,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <svg className="absolute inset-0 w-full h-full text-white/90" viewBox="0 0 100 100">
                     <path d="M 50, 50 m -37, 0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0" fill="transparent" id="curve"></path>
                     <text className="text-[10px] font-bold tracking-widest uppercase fill-white">
-                      <textPath href="#curve" startOffset="0%">Skinny Custom Card Skinny Custom Card</textPath>
+                      <textPath href="#curve" startOffset="0%">Odoo HR Portal DayFlow Odoo HR Portal</textPath>
                     </text>
                   </svg>
                 </div>
@@ -128,7 +128,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       onClick={onStartNow}
                       className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-xs font-bold rounded-full shadow-lg text-white bg-[#604058] hover:bg-[#4d3346] transition-all uppercase tracking-wider cursor-pointer"
                     >
-                      ORDER SKIN
+                      TRY PORTAL FREE
                     </button>
                   </div>
                 </div>
@@ -146,8 +146,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="lg:grid lg:grid-cols-3 lg:gap-12 items-start">
             <div className="lg:col-span-1">
-              <h2 className="text-3xl font-extrabold text-gray-900 sm:text-4xl uppercase tracking-tight">
-                Get your card skin<br />with the two packs<br />we have.
+              <h2 className="text-3xl font-extrabold text-gray-900 sm:text-4xl uppercase tracking-tight leading-tight">
+                Get your team portal<br />with the two plans<br />we have.
               </h2>
             </div>
             
@@ -156,24 +156,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 
                 {/* Feature 1 */}
                 <div className="flex flex-col">
-                  <div className="flex items-center justify-center h-12 w-12 rounded-xl bg-gray-150 text-[#604058] mb-4 border border-gray-250">
+                  <div className="flex items-center justify-center h-12 w-12 rounded-xl bg-gray-155 text-[#604058] mb-4 border border-gray-250">
                     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
                     </svg>
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900">Custom Design, <span className="font-normal text-gray-500">you can</span></h3>
-                  <p className="mt-1 text-base text-gray-500">upload your design for your card skin.</p>
+                  <h3 className="text-lg font-bold text-gray-900">Custom Workspace, <span className="font-normal text-gray-500">you can</span></h3>
+                  <p className="mt-1 text-base text-gray-500">upload custom logos and manage registry layouts.</p>
                 </div>
                 
                 {/* Feature 2 */}
                 <div className="flex flex-col">
-                  <div className="flex items-center justify-center h-12 w-12 rounded-xl bg-gray-150 text-[#604058] mb-4 border border-gray-250">
+                  <div className="flex items-center justify-center h-12 w-12 rounded-xl bg-gray-155 text-[#604058] mb-4 border border-gray-250">
                     <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
                     </svg>
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900">Design Stock, <span className="font-normal text-gray-500">we have</span></h3>
-                  <p className="mt-1 text-base text-gray-500">hundreds of stock for you to choose.</p>
+                  <h3 className="text-lg font-bold text-gray-900">Pre-Built Modules, <span className="font-normal text-gray-500">we have</span></h3>
+                  <p className="mt-1 text-base text-gray-500">fully integrated shift checking and weekly calendars.</p>
                 </div>
 
               </div>
@@ -193,20 +193,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             
             <div className="text-center relative z-10">
               <h2 className="text-3xl font-extrabold text-white sm:text-4xl uppercase tracking-wider">
-                POPULAR PRO STOCKS
+                POPULAR HR MODULES
               </h2>
               <p className="mt-4 max-w-2xl text-sm text-gray-400 mx-auto">
-                Choose a design according to your preferred category then<br />order as soon as possible.
+                Choose a module according to your preferred workspace then<br />activate as soon as possible.
               </p>
               
               {/* Search Bar */}
               <div className="mt-8 max-w-xl mx-auto flex">
                 <div className="relative flex items-center w-full bg-white/5 border border-gray-700 rounded-full overflow-hidden p-1">
                   <button className="flex items-center px-4 py-2 bg-white/10 rounded-full text-white text-sm font-medium hover:bg-white/20 transition-colors">
-                    Art <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                    HRMS <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
                   </button>
-                  <input className="w-full bg-transparent border-none text-white focus:ring-0 placeholder-gray-500 text-sm px-4" placeholder="Search design" type="text" />
-                  <button className="p-3 text-gray-400 hover:text-white transition-colors">
+                  <input className="w-full bg-transparent border-none text-white focus:ring-0 placeholder-gray-500 text-sm px-4" placeholder="Search modules" type="text" />
+                  <button className="p-3 text-gray-400 hover:text-white transition-colors border-none bg-transparent cursor-pointer">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
                   </button>
                 </div>
@@ -219,7 +219,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <a className="text-sm font-medium text-gray-400 hover:text-white transition-colors pb-4 px-1" href="#stocks">Popular</a>
                   <a className="text-sm font-medium text-[#604058] hover:text-[#604058]/80 transition-colors pb-4 px-1" href="#stocks">Premium</a>
                 </div>
-                <button className="text-gray-400 hover:text-white">
+                <button className="text-gray-400 hover:text-white border-none bg-transparent cursor-pointer">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
                 </button>
               </div>
@@ -229,43 +229,43 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 
                 {/* Product 1 */}
                 <div className="bg-white rounded-3xl p-4 transform transition-transform hover:-translate-y-2 duration-300 text-left">
-                  <div className="rounded-2xl overflow-hidden mb-4 relative aspect-[1.58/1]">
-                    <img alt="Hypocritical Face" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5COQD6UjxOh_e3CFv0DFsRbdDb5YvLv88DN6E_dlLqAEuhZ4X-TwUJ4p089FHDgpydcSejuV3_ZpyBa0qEfueziyitANg4ept5vAzeiSb4bCpB4wPuhIqyWDhAzpKSYvC1dk0y5_jaf8J5FORLB1xRlyKVZNSL3s6aY1o39NrmQ9htDDAMP7K1qMXG1E8whoyzqUvliJwz1QALLL_CtYgjsr1wi2vnNn6kh52mVMXkp2f3f8Uwu7_mg" />
+                  <div className="rounded-2xl overflow-hidden mb-4 relative aspect-[1.58/1] bg-gradient-to-tr from-[#604058]/20 to-[#604058]/10 flex items-center justify-center">
+                    <span className="text-4xl select-none">⏰</span>
                   </div>
-                  <h3 className="text-sm font-bold text-gray-900 mb-4">Hypocritical Face</h3>
+                  <h3 className="text-sm font-bold text-gray-900 mb-4">Attendance & Shift Logs</h3>
                   <button 
                     onClick={onStartNow}
                     className="w-full py-2.5 px-4 border border-gray-300 rounded-full text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 transition-colors cursor-pointer uppercase"
                   >
-                    Order Now
+                    Activate Module
                   </button>
                 </div>
 
                 {/* Product 2 */}
                 <div className="bg-white rounded-3xl p-4 transform transition-transform hover:-translate-y-2 duration-300 text-left">
-                  <div className="rounded-2xl overflow-hidden mb-4 relative aspect-[1.58/1]">
-                    <img alt="Monster Gravity" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBfEPAK9fHApaVjUpUYebxHbkNZdJIlIFYrsSM2EnY0w18g9eUw_8DuAVp3d69kfhxFZy3XvyE7eNFvu-rdKi_Sl1fsnIu47Gx7CmgyTcZF9AReGwmSxlbTT_qoDkI62_jc46gZRuLt6hZGYs3bHK1NKv2xEVpPF6WgxfvrCO3vOJhhZN60caze84MC-wcrGj_1aPYRngRGBaqpO9_19_4PEQEmo9A7AUF_nbRNZBKrZHiPyWink4p1YQ" />
+                  <div className="rounded-2xl overflow-hidden mb-4 relative aspect-[1.58/1] bg-gradient-to-tr from-[#604058]/20 to-[#604058]/10 flex items-center justify-center">
+                    <span className="text-4xl select-none">📅</span>
                   </div>
-                  <h3 className="text-sm font-bold text-gray-900 mb-4">Monster Gravity</h3>
+                  <h3 className="text-sm font-bold text-gray-900 mb-4">Time Off & Leaves</h3>
                   <button 
                     onClick={onStartNow}
                     className="w-full py-2.5 px-4 border border-gray-300 rounded-full text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 transition-colors cursor-pointer uppercase"
                   >
-                    Order Now
+                    Activate Module
                   </button>
                 </div>
 
                 {/* Product 3 */}
                 <div className="bg-white rounded-3xl p-4 transform transition-transform hover:-translate-y-2 duration-300 text-left">
-                  <div className="rounded-2xl overflow-hidden mb-4 relative aspect-[1.58/1]">
-                    <img alt="Hypocritical Face Red" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGsMrFVzBkADVI5plRWpdHxZ9hfbR9kGW-WQAVjOSOb4rf7dZ_izY1_8lK8JDgs5AsTqWIVkVRhKjWeuyBlVEW6XmgXr9xDb2vv6DN92q4SQ7O2QUytCcPJw7nJFKzAwXnwW3JSV-aWUl0T4a7bGfNcR5LpTndGco20OBF_NNmG0ogxapvCX_EhrXJVI0r-vuOSK3snOo5vwBGnV07wg_KlYNEfkUxP3flbSxHG28ms1nSSzPGFF8gsw" />
+                  <div className="rounded-2xl overflow-hidden mb-4 relative aspect-[1.58/1] bg-gradient-to-tr from-[#604058]/20 to-[#604058]/10 flex items-center justify-center">
+                    <span className="text-4xl select-none">💵</span>
                   </div>
-                  <h3 className="text-sm font-bold text-gray-900 mb-4">Hypocritical Face</h3>
+                  <h3 className="text-sm font-bold text-gray-900 mb-4">Payroll & Payslip Locking</h3>
                   <button 
                     onClick={onStartNow}
                     className="w-full py-2.5 px-4 border border-gray-300 rounded-full text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 transition-colors cursor-pointer uppercase"
                   >
-                    Order Now
+                    Activate Module
                   </button>
                 </div>
 
@@ -301,10 +301,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Content */}
             <div className="mt-12 lg:mt-0 text-left">
               <h2 className="text-3xl font-extrabold text-gray-900 sm:text-4xl uppercase tracking-tight">
-                THE BEST SKIN WITH<br />VINYL MATERIAL.
+                THE BEST PORTAL WITH<br />ODOO STANDARDS.
               </h2>
               <p className="mt-4 text-base text-gray-500">
-                By using high quality vinyl, we have several advantages<br />that other competitors do not have.
+                By using DayFlow's optimized portal, we have several advantages<br />that other traditional tools do not have.
               </p>
               
               <ul className="mt-8 space-y-4">
@@ -314,7 +314,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <path clipRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fillRule="evenodd"></path>
                     </svg>
                   </div>
-                  <p className="ml-3 text-base font-semibold text-gray-700">Waterproof</p>
+                  <p className="ml-3 text-base font-semibold text-gray-700">Real-time sync logs</p>
                 </li>
                 <li className="flex items-center">
                   <div className="flex-shrink-0">
@@ -322,7 +322,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <path clipRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fillRule="evenodd"></path>
                     </svg>
                   </div>
-                  <p className="ml-3 text-base font-semibold text-gray-700">Not easy to fade</p>
+                  <p className="ml-3 text-base font-semibold text-gray-700">Secure employee records encryption</p>
                 </li>
                 <li className="flex items-center">
                   <div className="flex-shrink-0">
@@ -330,16 +330,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <path clipRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fillRule="evenodd"></path>
                     </svg>
                   </div>
-                  <p className="ml-3 text-base font-semibold text-gray-700">Anti-scratch matte coating</p>
+                  <p className="ml-3 text-base font-semibold text-gray-700">Automated break time calculations</p>
                 </li>
               </ul>
 
               <div className="mt-10">
                 <button 
                   onClick={onStartNow}
-                  className="inline-flex items-center justify-center px-8 py-3 border.border-transparent text-xs font-bold rounded-full shadow-sm text-white bg-[#604058] hover:bg-[#4d3346] transition-colors uppercase tracking-wider cursor-pointer"
+                  className="inline-flex items-center justify-center px-8 py-3 border border-transparent text-xs font-bold rounded-full shadow-sm text-white bg-[#604058] hover:bg-[#4d3346] transition-colors uppercase tracking-wider cursor-pointer"
                 >
-                  ORDER SKIN
+                  ACTIVATE PORTAL
                 </button>
               </div>
             </div>
@@ -354,7 +354,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-extrabold text-white sm:text-4xl uppercase tracking-widest leading-tight">
-              SEE WHAT OUR USER<br />ARE SAYING
+              SEE WHAT OUR MANAGERS<br />ARE SAYING
             </h2>
           </div>
 
@@ -368,12 +368,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ★★★★★
                 </div>
                 <p className="text-gray-300 text-base leading-relaxed">
-                  "<span className="text-white font-semibold">Nice Material, Cool Design. The Quality Is Very Satisfactory.</span> My Cards Are So Cute To Decorate My Wallet"
+                  "<span className="text-white font-semibold">Nice interface, cool weekly logs. The comments section for leave approvals is very satisfactory.</span> Setting up timesheets took 2 minutes!"
                 </p>
               </div>
               <div className="mt-8">
                 <p className="text-white font-medium text-sm">Sam Carlos</p>
-                <p className="text-gray-500 text-xs mt-1">2 Days Ago</p>
+                <p className="text-gray-500 text-xs mt-1">HR Director</p>
               </div>
             </div>
 
@@ -385,12 +385,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ★★★★★
                 </div>
                 <p className="text-gray-300 text-base leading-relaxed">
-                  "<span className="text-white font-semibold">Nice Material, Cool Design. The Quality Is Very Satisfactory.</span> My Cards Are So Cute To Decorate My Wallet"
+                  "<span className="text-white font-semibold">Nice interface, cool weekly logs. The comments section for leave approvals is very satisfactory.</span> Setting up timesheets took 2 minutes!"
                 </p>
               </div>
               <div className="mt-8 relative z-10">
                 <p className="text-white font-medium text-sm">Sam Carlos</p>
-                <p className="text-gray-500 text-xs mt-1">2 Days Ago</p>
+                <p className="text-gray-500 text-xs mt-1">HR Director</p>
               </div>
             </div>
 
@@ -401,12 +401,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ★★★★★
                 </div>
                 <p className="text-gray-300 text-base leading-relaxed">
-                  "<span className="text-white font-semibold">Nice Material, Cool Design. The Quality Is Very Satisfactory.</span> My Cards Are So Cute To Decorate My Wallet"
+                  "<span className="text-white font-semibold">Nice interface, cool weekly logs. The comments section for leave approvals is very satisfactory.</span> Setting up timesheets took 2 minutes!"
                 </p>
               </div>
               <div className="mt-8">
                 <p className="text-white font-medium text-sm">Sam Carlos</p>
-                <p className="text-gray-500 text-xs mt-1">2 Days Ago</p>
+                <p className="text-gray-500 text-xs mt-1">HR Director</p>
               </div>
             </div>
 
@@ -414,7 +414,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           <div className="mt-12 text-center">
             <p className="text-gray-400 text-xs max-w-xl mx-auto mb-8 font-medium">
-              <span className="text-white">Nice Material, Cool Design. The Quality Is Very Satisfactory.</span> My Cards Are So Cute To Decorate My Wallet
+              <span className="text-white">Nice interface, cool weekly logs. The comments section for leave approvals is very satisfactory.</span> Setting up timesheets took 2 minutes!
             </p>
             <button 
               onClick={onStartNow}
@@ -436,17 +436,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             
             <div className="p-10 lg:p-16 flex flex-col justify-center relative z-10 text-left">
               <h2 className="text-3xl font-extrabold text-gray-900 sm:text-4xl uppercase tracking-tight mb-4 leading-tight">
-                BE OUR RESELLER AND<br />GET MANY BENEFITS
+                BE OUR PARTNER AND<br />GET MANY BENEFITS
               </h2>
               <p className="text-gray-500 text-base mb-8 max-w-md font-medium">
-                By using high quality vinyl, we have several advantages that other competitors do not have.
+                By using high quality DayFlow portals, we have several advantages that other competitors do not have.
               </p>
               <div>
                 <button 
                   onClick={onStartNow}
                   className="inline-flex items-center justify-center px-8 py-3 border border-transparent text-xs font-bold rounded-full shadow-sm text-white bg-[#604058] hover:bg-[#4d3346] transition-colors uppercase tracking-wider cursor-pointer"
                 >
-                  ORDER SKIN
+                  ACTIVATE PORTAL
                 </button>
               </div>
             </div>
@@ -465,8 +465,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex flex-col md:flex-row justify-between items-center gap-6">
             
             <div className="flex items-center mb-6 md:mb-0 gap-4">
-              <span className="text-2xl font-bold tracking-tighter text-white">SKINNY.</span>
-              <span className="text-gray-500 text-xs hidden sm:block font-bold">Best Card Skin Ever</span>
+              <img src="/logo.png" alt="Odoo Logo" className="h-8 w-auto object-contain brightness-0 invert" />
+              <span className="text-gray-500 text-xs hidden sm:block font-bold">Best Team Portal Ever</span>
             </div>
 
             <div className="flex space-x-6">

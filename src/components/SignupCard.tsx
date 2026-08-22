@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Eye, EyeOff, Upload, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, Upload, CheckCircle, ArrowLeft } from 'lucide-react';
 import type { Company } from '../types';
 import { getCompanyPrefix } from '../utils/storage';
 
@@ -92,7 +92,18 @@ export const SignupCard: React.FC<SignupCardProps> = ({
   };
 
   return (
-    <div className="w-full max-w-[420px] bg-white border border-gray-200 rounded-xl shadow-lg p-6 md:p-8">
+    <div className="w-full max-w-[420px] bg-white border border-gray-200 rounded-xl shadow-lg p-6 md:p-8 relative">
+      {onBackToLanding && (
+        <button
+          type="button"
+          onClick={onBackToLanding}
+          className="absolute top-4 left-4 p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-800 transition-all focus:outline-none cursor-pointer z-20"
+          title="Back to Landing Page"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+      )}
+
       <div className="flex justify-center mb-6">
         <img src="/logo.png" alt="Odoo Logo" className="h-16 w-auto object-contain mx-auto" />
       </div>
@@ -241,26 +252,14 @@ export const SignupCard: React.FC<SignupCardProps> = ({
         </button>
       </form>
 
-      <div className="mt-5 text-center text-xs text-gray-500 flex flex-col gap-2.5">
-        <div>
-          Already have an account?{' '}
-          <button
-            onClick={onSwitchToLogin}
-            className="font-semibold text-[#604058] hover:underline focus:outline-none"
-          >
-            Sign in
-          </button>
-        </div>
-        {onBackToLanding && (
-          <div className="pt-2.5 border-t border-gray-150">
-            <button
-              onClick={onBackToLanding}
-              className="font-semibold text-gray-500 hover:text-gray-800 focus:outline-none cursor-pointer"
-            >
-              ← Back to Landing Page
-            </button>
-          </div>
-        )}
+      <div className="mt-5 text-center text-xs text-gray-500">
+        Already have an account?{' '}
+        <button
+          onClick={onSwitchToLogin}
+          className="font-semibold text-[#604058] hover:underline focus:outline-none cursor-pointer"
+        >
+          Sign in
+        </button>
       </div>
     </div>
   );
