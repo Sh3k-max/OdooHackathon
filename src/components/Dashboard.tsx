@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, UserPlus, Users, Search, ClipboardList, Calendar, Play, Square, User, ShieldCheck, ChevronDown } from 'lucide-react';
+import { LogOut, UserPlus, Users, Search, ClipboardList, Calendar, Play, Square, User, ShieldCheck, ChevronDown, LayoutDashboard, Bell, Activity } from 'lucide-react';
 import type { Company, Employee, AttendanceRecord, TimeOffRequest } from '../types';
 import { EmployeeCard } from './EmployeeCard';
 import { EmployeeDetailModal } from './EmployeeDetailModal';
@@ -25,7 +25,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onUpdateEmployee,
   onLogOut,
 }) => {
-  const [activeTab, setActiveTab] = useState<'employees' | 'attendance' | 'timeoff'>('employees');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'employees' | 'attendance' | 'timeoff'>(
+    currentSession.role === 'employee' ? 'dashboard' : 'employees'
+  );
   
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -178,7 +180,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   );
 
   // Find current logged-in employee record for Profile view
-  const currentEmployeeRecord = employees.find(
+  const currentEmployeeRecord: Employee = employees.find(
     (emp) => emp.id === currentSession.id || emp.loginId === currentSession.id
   ) || {
     id: currentSession.id,
@@ -188,6 +190,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     email: 'admin@odooindia.com',
     phone: '+91 99999 88888',
     yearOfJoining: 2026,
+    serialNo: 0,
     status: 'present' as const,
     attendanceStatus: 'checked_in' as const,
     password: '',
@@ -212,6 +215,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
 
           <nav className="flex items-center gap-1">
+            <button
+              onClick={() => setActiveTab('dashboard')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                activeTab === 'dashboard'
+                  ? 'bg-[#604058]/10 text-[#604058]'
+                  : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
+              }`}
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              Dashboard
+            </button>
             <button
               onClick={() => setActiveTab('employees')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
@@ -339,6 +353,172 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* 2. Main Content Tabs Rendering */}
       <main className="flex-1 p-6 bg-white overflow-y-auto">
         
+        {/* Tab 0: Dashboard Summary Overview */}
+        {activeTab === 'dashboard' && (
+          <div className="space-y-6 animate-fadeIn text-left">
+            <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
+              <LayoutDashboard className="w-5 h-5 text-[#604058]" />
+              <h2 className="font-extrabold text-gray-900 text-base tracking-tight">Dashboard Overview</h2>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              {/* Left Column: Quick-Access Cards Grid (8 columns) */}
+              <div className="lg:col-span-8 space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  
+                  {/* Card A: My Profile */}
+                  <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[190px]">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-gray-400 block mb-2">My Profile</span>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-[#604058]/10 text-[#604058] flex items-center justify-center font-bold text-xs overflow-hidden shrink-0">
+                          {currentEmployeeRecord.avatar ? (
+                            <img src={currentEmployeeRecord.avatar} alt="Profile" className="w-full h-full object-cover" />
+                          ) : (
+                            <span>{currentEmployeeRecord.firstName ? currentEmployeeRecord.firstName.substring(0, 1) : 'U'}{currentEmployeeRecord.lastName ? currentEmployeeRecord.lastName.substring(0, 1) : 'P'}</span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-xs font-bold text-gray-850 truncate">{currentEmployeeRecord.firstName} {currentEmployeeRecord.lastName}</h4>
+                          <p className="text-[10px] text-gray-400 truncate">{currentEmployeeRecord.department || 'R&D / Customization'}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setShowMyProfileModal(true)}
+                      className="w-full py-1.5 bg-slate-50 border border-gray-200 hover:bg-slate-100 text-gray-700 text-[10px] font-bold rounded-lg transition-colors text-center uppercase tracking-wider"
+                    >
+                      View Profile Details
+                    </button>
+                  </div>
+
+                  {/* Card B: Attendance */}
+                  <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[190px]">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-gray-400 block mb-2">Attendance Check</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`w-2.5 h-2.5 rounded-full border border-white shadow-sm ${
+                            isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
+                          }`} />
+                          <span className="text-[11px] font-bold text-gray-800">
+                            {isCheckedIn ? 'Checked IN' : 'Checked OUT'}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        onClick={handleCheckInToggle}
+                        className={`w-full mt-3 py-1 bg-transparent hover:bg-slate-50 border rounded text-[10px] font-bold uppercase transition-colors ${
+                          isCheckedIn ? 'text-red-500 border-red-200' : 'text-emerald-500 border-emerald-250'
+                        }`}
+                      >
+                        {isCheckedIn ? 'Check Out Now' : 'Check In Now'}
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => setActiveTab('attendance')}
+                      className="w-full py-1.5 bg-[#604058]/5 hover:bg-[#604058]/10 text-[#604058] text-[10px] font-bold rounded-lg transition-colors text-center uppercase tracking-wider"
+                    >
+                      Open Timeline
+                    </button>
+                  </div>
+
+                  {/* Card C: Time Off */}
+                  <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[190px]">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-gray-400 block mb-2">Leave Summary</span>
+                      <div className="space-y-1">
+                        <div className="flex justify-between items-center text-[10px] font-bold text-gray-600">
+                          <span>Paid Leaves:</span>
+                          <span className="font-mono text-[#604058]">24 Days</span>
+                        </div>
+                        <div className="flex justify-between items-center text-[10px] font-bold text-gray-600">
+                          <span>Sick Leaves:</span>
+                          <span className="font-mono text-[#604058]">07 Days</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setActiveTab('timeoff')}
+                      className="w-full py-1.5 bg-[#604058] hover:bg-[#4d3346] text-white text-[10px] font-bold rounded-lg transition-colors text-center uppercase tracking-wider"
+                    >
+                      Apply for Time Off
+                    </button>
+                  </div>
+
+                </div>
+
+                {/* Welcome Info panel */}
+                <div className="bg-slate-50 border border-gray-200 rounded-xl p-5 text-xs text-gray-600 leading-relaxed font-semibold">
+                  <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">Welcome to Odoo HRMS Portal</h4>
+                  <p>
+                    Use the quick-access cards above to manage your daily tasks. You can log your check-in timings, upload missing certifications under the profile Documents manager, check attendance salary deductions, or file sick leave requests with attachments.
+                  </p>
+                </div>
+              </div>
+
+              {/* Right Column: Alert Feed & Activities (4 columns) */}
+              <div className="lg:col-span-4 space-y-4">
+                <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm text-left">
+                  <div className="flex items-center gap-1.5 pb-2 border-b border-gray-100 mb-4">
+                    <Activity className="w-4 h-4 text-[#604058]" />
+                    <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Alert Feed & Activities</h4>
+                  </div>
+
+                  <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
+                    
+                    {/* Check In / Out Alert */}
+                    <div className="flex gap-2.5 items-start">
+                      <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                        isCheckedIn ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'
+                      }`}>
+                        <Bell className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="space-y-0.5 min-w-0">
+                        <span className="text-[11px] font-bold text-gray-800">Attendance Status Update</span>
+                        <p className="text-[10px] text-gray-500 font-medium leading-normal">
+                          You are currently {isCheckedIn ? 'Checked IN for work.' : 'Checked OUT. Remember to mark check-in.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Leave Request Updates */}
+                    {timeOffRequests.filter(req => req.employeeId === currentSession.id).slice(0, 2).map((req) => (
+                      <div key={req.id} className="flex gap-2.5 items-start">
+                        <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                          <Calendar className="w-3.5 h-3.5" />
+                        </span>
+                        <div className="space-y-0.5 min-w-0">
+                          <span className="text-[11px] font-bold text-gray-800">Leave Request {req.status}</span>
+                          <p className="text-[10px] text-gray-500 font-medium leading-normal">
+                            Request for {req.type || 'paid'} leave from {new Date(req.startDate).toLocaleDateString('en-GB')} to {new Date(req.endDate).toLocaleDateString('en-GB')} is <span className="font-bold lowercase">{req.status}</span>.
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Upcoming Public Holidays */}
+                    <div className="flex gap-2.5 items-start">
+                      <span className="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                        <Bell className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="space-y-0.5 min-w-0">
+                        <span className="text-[11px] font-bold text-gray-800">Upcoming Holiday Reminder</span>
+                        <p className="text-[10px] text-gray-500 font-medium leading-normal">
+                          Kite Festival is on Jan 14, 2026. Republic Day is on Jan 26, 2026.
+                        </p>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        )}
+
         {/* Tab 1: Employees Directory */}
         {activeTab === 'employees' && (
           <div className="space-y-4">

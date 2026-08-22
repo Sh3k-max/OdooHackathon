@@ -358,21 +358,23 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
             
             {/* Left: Avatar with Edit Pen Option */}
             <div className="md:col-span-5 flex items-center gap-4 border-r border-gray-200 pr-4">
-              <div className="w-20 h-20 rounded-full bg-[#604058]/10 border border-gray-200 text-[#604058] flex items-center justify-center font-extrabold text-2xl relative shadow-md select-none shrink-0 overflow-hidden">
-                {avatar ? (
-                  <img src={avatar} alt="Profile photo" className="w-full h-full object-cover" />
-                ) : (
-                  <span>{employee.firstName.substring(0, 1) + employee.lastName.substring(0, 1)}</span>
-                )}
+              <div className="relative shrink-0">
+                <div className="w-20 h-20 rounded-full bg-[#604058]/10 border border-gray-200 text-[#604058] flex items-center justify-center font-extrabold text-2xl shadow-md select-none overflow-hidden">
+                  {avatar ? (
+                    <img src={avatar} alt="Profile photo" className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{employee.firstName.substring(0, 1) + employee.lastName.substring(0, 1)}</span>
+                  )}
+                </div>
                 {/* Photo upload trigger */}
                 {canEditDetails && (
                   <button 
                     type="button" 
                     onClick={handleImageUploadClick}
                     title="Change Profile Picture"
-                    className="absolute bottom-0 right-0 w-6.5 h-6.5 bg-white border border-gray-300 rounded-full flex items-center justify-center text-gray-500 hover:text-[#604058] hover:shadow transition-all"
+                    className="absolute -bottom-1 -right-1 w-7 h-7 bg-[#604058] hover:bg-[#4d3346] border-2 border-white rounded-full flex items-center justify-center text-white shadow-md transition-all z-10"
                   >
-                    <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5 fill-current text-white" viewBox="0 0 24 24">
                       <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
                     </svg>
                   </button>
