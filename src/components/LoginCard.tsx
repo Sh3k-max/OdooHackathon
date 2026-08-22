@@ -235,7 +235,7 @@ export const LoginCard: React.FC<LoginCardProps> = ({
         Don't have an account?{' '}
         <button
           onClick={onSwitchToSignup}
-          className="font-semibold text-[#604058] hover:underline focus:outline-none"
+          className="font-semibold text-[#604058] hover:underline focus:outline-none cursor-pointer"
         >
           Sign Up
         </button>

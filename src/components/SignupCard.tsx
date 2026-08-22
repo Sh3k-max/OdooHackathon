@@ -176,9 +176,8 @@ export const SignupCard: React.FC<SignupCardProps> = ({
         </div>
       )}
 
-      {step === 'form' ? (
-        <form onSubmit={handleInitialSignup} className="space-y-3.5">
-          {/* Company Name and Logo Upload Inline */}
+      <form onSubmit={handleSignup} className="space-y-3.5 text-left">
+        <div>
           <div className="flex items-end gap-3">
             <div className="flex-1">
               <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="companyName">
@@ -196,7 +195,7 @@ export const SignupCard: React.FC<SignupCardProps> = ({
 
             <div
               onClick={triggerFileInput}
-              className="h-[34px] w-[34px] flex items-center justify-center border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+              className="h-[34px] w-[34px] flex items-center justify-center border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer shrink-0 animate-pulse-slow"
               title="Upload Logo"
             >
               <input
@@ -217,113 +216,10 @@ export const SignupCard: React.FC<SignupCardProps> = ({
               )}
             </div>
           </div>
-
-          {/* Email */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="email">
-              HR Email Address
-            </label>
-            <input
-              id="email"
-              type="email"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
-              placeholder="Enter HR Email (e.g. hr@company.com)"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <p className="text-[9px] text-gray-400 mt-1 font-medium leading-none">
-              Logo should be horizontal (e.g. 200x50px, matching default Odoo layout).
-            </p>
-          </div>
-
-          {/* Phone */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="phone">
-              Phone Number
-            </label>
-            <input
-              id="phone"
-              type="tel"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
-              placeholder="Enter Phone Number"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-          </div>
-
-          {/* Password */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="password">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                className="w-full pl-3 pr-10 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
-                placeholder="Enter Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <button
-                type="button"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Confirm Password */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="confirmPassword">
-              Confirm Password
-            </label>
-            <div className="relative">
-              <input
-                id="confirmPassword"
-                type={showConfirmPassword ? 'text' : 'password'}
-                className="w-full pl-3 pr-10 py-2 text-xs rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
-                placeholder="Re-enter Password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-              <button
-                type="button"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              >
-                {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full py-2.5 bg-[#604058] hover:bg-[#4d3346] text-white font-bold text-xs tracking-wider rounded-lg transition-all shadow-md mt-2 uppercase disabled:opacity-50"
-          >
-            {isLoading ? (
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
-            ) : (
-              'CONTINUE TO VERIFY'
-            )}
-          </button>
-        </form>
-      ) : (
-        /* Step 2: 6-Digit OTP Verification Screen */
-        <div className="space-y-4">
-          <div className="text-center">
-            <div className="inline-flex p-2.5 rounded-full bg-purple-50 text-[#604058] mb-2">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <h2 className="text-base font-bold text-gray-900">Verify HR Email</h2>
-            <p className="text-xs text-gray-500 mt-1">
-              A 6-digit verification code was sent to <br />
-              <span className="font-semibold text-gray-800">{email}</span>
-            </p>
-          </div>
+          <p className="text-[9px] text-gray-400 mt-1 font-medium leading-none">
+            Logo should be horizontal (e.g. 200x50px, matching default layout).
+          </p>
+        </div>
 
           {receivedOtpDemo && (
             <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
@@ -388,7 +284,7 @@ export const SignupCard: React.FC<SignupCardProps> = ({
         Already have an account?{' '}
         <button
           onClick={onSwitchToLogin}
-          className="font-semibold text-[#604058] hover:underline focus:outline-none"
+          className="font-semibold text-[#604058] hover:underline focus:outline-none cursor-pointer"
         >
           Sign in
         </button>
