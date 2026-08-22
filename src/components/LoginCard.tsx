@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Eye, EyeOff, ShieldAlert } from 'lucide-react';
 import type { Employee, Company } from '../types';
 
@@ -22,6 +22,25 @@ export const LoginCard: React.FC<LoginCardProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<'hr' | 'employee'>('hr');
+
+  useEffect(() => {
+    // Initial autofill for testing
+    setLoginIdOrEmail('hr@odooindia.com');
+    setPassword('adminPassword123');
+  }, []);
+
+  const handleRoleChange = (role: 'hr' | 'employee') => {
+    setSelectedRole(role);
+    setError('');
+    if (role === 'hr') {
+      setLoginIdOrEmail('hr@odooindia.com');
+      setPassword('adminPassword123');
+    } else {
+      setLoginIdOrEmail('OIJODO20220001');
+      setPassword('tempPassword123');
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,6 +120,32 @@ export const LoginCard: React.FC<LoginCardProps> = ({
       <div className="flex justify-center mb-6">
         <img src="/logo.png" alt="Odoo Logo" className="h-16 w-auto object-contain mx-auto" />
       </div>
+
+      {/* Role Selection Tabs */}
+      <div className="flex border border-gray-200 rounded-lg p-1 bg-gray-50 mb-5 text-xs font-bold select-none">
+        <button
+          type="button"
+          onClick={() => handleRoleChange('hr')}
+          className={`flex-1 py-1.5 rounded-md transition-all ${
+            selectedRole === 'hr'
+              ? 'bg-[#604058] text-white shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          HR ADMIN
+        </button>
+        <button
+          type="button"
+          onClick={() => handleRoleChange('employee')}
+          className={`flex-1 py-1.5 rounded-md transition-all ${
+            selectedRole === 'employee'
+              ? 'bg-[#604058] text-white shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          EMPLOYEE
+        </button>
+      </div>
       {error && (
         <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-100 text-xs text-red-700 flex items-start gap-2">
           <ShieldAlert className="w-4 h-4 shrink-0 text-red-600" />
@@ -112,13 +157,13 @@ export const LoginCard: React.FC<LoginCardProps> = ({
         {/* Email or Login ID Field */}
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="loginId">
-            Email
+            {selectedRole === 'hr' ? 'Email' : 'Login ID'}
           </label>
           <input
             id="loginId"
             type="text"
             className="w-full px-3 py-2.5 text-sm rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
-            placeholder="Enter your email or Login ID"
+            placeholder={selectedRole === 'hr' ? 'Enter your email' : 'Enter your Login ID'}
             value={loginIdOrEmail}
             onChange={(e) => setLoginIdOrEmail(e.target.value)}
           />
