@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Eye, EyeOff, ShieldAlert } from 'lucide-react';
 import type { Employee, Company } from '../types';
+import { authAPI } from '../api/client';
 
 interface LoginCardProps {
   onSwitchToSignup: () => void;
-  onLoginSuccess: (session: { role: 'hr' | 'employee'; id: string; name: string }) => void;
+  onLoginSuccess: (session: { role: 'hr' | 'employee'; id: string; name: string; email?: string; loginId?: string }) => void;
   onRequirePasswordChange: (employee: Employee) => void;
   employees: Employee[];
   companies: Company[];
@@ -25,39 +26,50 @@ export const LoginCard: React.FC<LoginCardProps> = ({
   const [selectedRole, setSelectedRole] = useState<'hr' | 'employee'>('hr');
 
   useEffect(() => {
-    // Initial autofill for testing
-    setLoginIdOrEmail('hr@odooindia.com');
-    setPassword('adminPassword123');
-  }, []);
-
-  const handleRoleChange = (role: 'hr' | 'employee') => {
-    setSelectedRole(role);
-    setError('');
-    if (role === 'hr') {
+    // Initial autofill for easy hackathon demoing
+    if (selectedRole === 'hr') {
       setLoginIdOrEmail('hr@odooindia.com');
       setPassword('adminPassword123');
     } else {
       setLoginIdOrEmail('OIJODO20220001');
       setPassword('tempPassword123');
     }
+  }, [selectedRole]);
+
+  const handleRoleChange = (role: 'hr' | 'employee') => {
+    setSelectedRole(role);
+    setError('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
     if (!loginIdOrEmail.trim() || !password.trim()) {
-      setError('Please fill in both email and password.');
+      setError('Please fill in both email/login ID and password.');
       return;
     }
 
     setIsLoading(true);
 
-    setTimeout(() => {
+    try {
+      // 1. Attempt Backend Authentication API
+      const res = await authAPI.login(loginIdOrEmail.trim(), password, selectedRole);
+
       setIsLoading(false);
+
+      if (res.requiresPasswordChange && res.employee) {
+        onRequirePasswordChange(res.employee);
+      } else {
+        onLoginSuccess(res.session);
+      }
+    } catch (apiError: any) {
+      console.warn('[LoginCard] Backend API login returned error:', apiError.message);
+      
+      // Fallback local check if offline
       const input = loginIdOrEmail.trim().toLowerCase();
 
-      // 1. Check if Company HR Login
+      // Check Company HR Login
       const matchedCompany = companies.find(
         (c) => c.hrEmail.toLowerCase() === input
       );
@@ -74,19 +86,17 @@ export const LoginCard: React.FC<LoginCardProps> = ({
 
       if (input === hrCreds.email.toLowerCase()) {
         if (password === hrCreds.password) {
+          setIsLoading(false);
           onLoginSuccess({
             role: 'hr',
             id: 'hr-admin',
             name: matchedCompany ? `${matchedCompany.name} Admin` : 'HR Officer',
           });
           return;
-        } else {
-          setError('Incorrect password.');
-          return;
         }
       }
 
-      // 2. Check if Employee Login (ID or Email)
+      // Check Employee Login
       const matchedEmployee = employees.find(
         (emp) =>
           emp.loginId.toLowerCase() === input || emp.email.toLowerCase() === input
@@ -94,6 +104,7 @@ export const LoginCard: React.FC<LoginCardProps> = ({
 
       if (matchedEmployee) {
         if (matchedEmployee.password === password) {
+          setIsLoading(false);
           if (matchedEmployee.isTempPassword) {
             onRequirePasswordChange(matchedEmployee);
           } else {
@@ -104,14 +115,12 @@ export const LoginCard: React.FC<LoginCardProps> = ({
             });
           }
           return;
-        } else {
-          setError('Incorrect password.');
-          return;
         }
       }
 
-      setError('Access denied. Invalid credentials.');
-    }, 800);
+      setIsLoading(false);
+      setError(apiError.message || 'Access denied. Invalid credentials.');
+    }
   };
 
   return (
@@ -146,8 +155,9 @@ export const LoginCard: React.FC<LoginCardProps> = ({
           EMPLOYEE
         </button>
       </div>
+
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-100 text-xs text-red-700 flex items-start gap-2">
+        <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-100 text-xs text-red-700 flex items-start gap-2 animate-shake">
           <ShieldAlert className="w-4 h-4 shrink-0 text-red-600" />
           <span>{error}</span>
         </div>
@@ -157,13 +167,13 @@ export const LoginCard: React.FC<LoginCardProps> = ({
         {/* Email or Login ID Field */}
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="loginId">
-            {selectedRole === 'hr' ? 'Email' : 'Login ID'}
+            {selectedRole === 'hr' ? 'HR Email' : 'Employee Login ID / Email'}
           </label>
           <input
             id="loginId"
             type="text"
             className="w-full px-3 py-2.5 text-sm rounded-lg border border-gray-300 focus:outline-none focus:border-[#604058] focus:ring-1 focus:ring-[#604058] transition-all placeholder:text-gray-400 text-gray-800 bg-white"
-            placeholder={selectedRole === 'hr' ? 'Enter your email' : 'Enter your Login ID'}
+            placeholder={selectedRole === 'hr' ? 'Enter HR email (e.g. hr@odooindia.com)' : 'Enter Login ID (e.g. OIJODO20220001)'}
             value={loginIdOrEmail}
             onChange={(e) => setLoginIdOrEmail(e.target.value)}
           />
@@ -177,7 +187,7 @@ export const LoginCard: React.FC<LoginCardProps> = ({
             </label>
           </div>
           
-          {/* Split Password Input Container */}
+          {/* Password Input Container */}
           <div className="flex border border-gray-300 rounded-lg overflow-hidden focus-within:border-[#604058] focus-within:ring-1 focus-within:ring-[#604058] transition-all bg-white">
             <input
               id="password"
@@ -221,18 +231,8 @@ export const LoginCard: React.FC<LoginCardProps> = ({
           Sign Up
         </button>
       </div>
-
-      {/* Demo helper credentials
-      <div className="mt-6 p-3 rounded-lg bg-amber-50 border border-amber-100 text-[10px] text-amber-800 text-left">
-        <span className="font-bold">Test Credentials (Verify Captcha first):</span>
-        <div className="mt-1">
-          <span className="font-semibold">HR:</span> hr@odooindia.com / adminPassword123
-        </div>
-        <div>
-          <span className="font-semibold">Employee ID:</span> OIJODO20220001 / tempPassword123
-        </div>
-      </div> */}
     </div>
   );
 };
+
 export default LoginCard;
