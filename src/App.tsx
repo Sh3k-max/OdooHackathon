@@ -106,7 +106,6 @@ function App() {
               className="absolute top-6 left-6 px-4 py-2.5 bg-[#604058] hover:bg-[#4d3346] text-white text-xs font-bold rounded-lg shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 cursor-pointer z-50 border-none uppercase tracking-wider"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Landing
             </button>
           )}
 

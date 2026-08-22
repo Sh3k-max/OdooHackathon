@@ -29,7 +29,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="flex items-center">
           <img 
             alt="Odoo Logo" 
-            className="h-8 w-auto object-contain cursor-pointer" 
+            className="h-10 w-auto object-contain cursor-pointer" 
             src="/logo.png" 
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           />
@@ -94,130 +94,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
       {/* END: Hero Section */}
-
-      {/* BEGIN: App Grid Area Background */}
-      <div className="bg-slate-50 rounded-t-[3rem] pt-12 pb-24 relative mt-8 border-t border-gray-150">
-        
-        {/* Event Banner */}
-        <div className="max-w-2xl mx-auto mb-12 px-4">
-          <div className="bg-white rounded-full shadow-sm border border-gray-100 p-2 flex items-center justify-between text-sm px-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <img 
-                alt="India Flag" 
-                className="rounded-full w-6 h-6 object-cover" 
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuC767Q5tn_fdqIxij52T5zGhYgN2-NbFux401VHAfJduubaoSko-MDzym7jzqgIQAAzTr2AcppscQ9x1CsrHpqnFqk4s1VUbUPWlnec5VrmiTFh4qDgKRYhrYGIGI9oJhRU8QkuBrrS57NJ_IcEYT5UrP9B6UwSmtP96LwXgM5tbxASZw9-mvgn3Om66YNnL4UQBHoKJJ96WCBHYPQ1TFThY4W479pTzyPx-txQqsF48p2sgI4krMakQA" 
-              />
-              <span className="font-semibold text-gray-700">Odoo Developer's Forum Day 2026</span>
-              <span className="text-gray-400 font-normal">|</span>
-              <span className="text-gray-500">Sep 11, 2026</span>
-            </div>
-            <button 
-              onClick={onStartNow}
-              className="text-[#604058] font-bold hover:underline cursor-pointer bg-transparent border-none"
-            >
-              Register →
-            </button>
-          </div>
-        </div>
-
-        {/* BEGIN: App Grid */}
-        <section className="max-w-6xl mx-auto px-6">
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-6 md:gap-10 text-center">
-            
-            {/* App Item 1: Accounting */}
-            <div className="flex flex-col items-center group cursor-pointer" onClick={onStartNow}>
-              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-3 group-hover:-translate-y-1 transition-transform duration-200">
-                <img alt="Accounting" className="w-10 h-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7mdg7hqErfhOhvfwgKQSYSXT07peI4wIjT7NWTihs7oK7cKwLQ_wK7Zw9iWZVg-OYZYZAvBOQl_cYOuBcQIGniCcqkwyq9NRIG7begoiSlZQjSMOq-YmvkWpC5oK8mC-LIWMiiikyZ5tzSGeMc9wzELrRydmKMANiq0YwnTWxBLqDxMIsXBpEHSJh3vEaEvH0ZJdzECh3OtDjmLlxAJWQbtR8qHzktHpNfmrQ_lDfgl9R_t5OwCeI5g" />
-              </div>
-              <span className="text-xs font-semibold text-gray-600">Accounting</span>
-            </div>
-
-            {/* App Item 2: Knowledge */}
-            <div className="flex flex-col items-center group cursor-pointer" onClick={onStartNow}>
-              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-3 group-hover:-translate-y-1 transition-transform duration-200">
-                <img alt="Knowledge" className="w-10 h-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9m6Lz1LV961q2ARIObcGmE3P_2wTJ7nshY-Oy-6s5Oro3pHNpHD5wXt46tmZbiHOMCdzuLDVLn3Xl62hGKIP2eBSrxQsKJEOO9s-P0MBQDN-Pw5duQph0nDXIC1PW8HBqOSl2qx9Gi1DEPac6btmpVOv2d8tLMLc2M2w-lexuqMiFi2EuKidiA1_a472Vszkug4SAAIiAeMWpalxwpqp8Dp4qUPjBoSJN7c8dEVqKxKMThOmXlRr1RQ" />
-              </div>
-              <span className="text-xs font-semibold text-gray-600">Knowledge</span>
-            </div>
-
-            {/* App Item 3: Sign */}
-            <div className="flex flex-col items-center group cursor-pointer" onClick={onStartNow}>
-              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-3 group-hover:-translate-y-1 transition-transform duration-200">
-                <img alt="Sign" className="w-10 h-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFgxN3M-tz5FO7KIKruiCscmVErZ6DGSdmFxXv_EY5pq5d4jRM9WzuAJmOSaNOxS3w2wplf9hw_MWR3Ery2ZM_67CINWvEAdw1JZeF6c4A_dPgR7SAE9o64ZGLEEwWJm8d19ahBmK4e54zkn2kTqyJoglDxqLjfyB-nQYdHWDtIw3I3IQt12oznC42iEYtaAe7_FWD_hIjv-hsSOez3_Pe4r8BzfepmOXwujIixeEj8Tu9cDaJkHFYoA" />
-              </div>
-              <span className="text-xs font-semibold text-gray-600">Sign</span>
-            </div>
-
-            {/* App Item 4: CRM */}
-            <div className="flex flex-col items-center group cursor-pointer" onClick={onStartNow}>
-              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-3 group-hover:-translate-y-1 transition-transform duration-200">
-                <img alt="CRM" className="w-10 h-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBjzEwYzZA-lsnC1SwBfSmeDGc5Z_gpFricplOrcJHrSllDaGdgJzCczimjcxHmYegGBw0xCiw_SKrqRV5e9nUJxCzXCRXocIwmb6yWKcFd8I7Y4XgH_7mhyMAtIYvzBn-YH3gDn2B7OF4EQso_kEbXwFjzM9utA-Yhgpg-xSce62_3CdUaS-nDlfmWOglzUQyY2iB0DtZezmNgSK7V7C0vOjs576DUru_cKJUcMotJt4QiXcM3NgGDHw" />
-              </div>
-              <span className="text-xs font-semibold text-gray-600">CRM</span>
-            </div>
-
-            {/* App Item 5: Studio */}
-            <div className="flex flex-col items-center group cursor-pointer" onClick={onStartNow}>
-              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-3 group-hover:-translate-y-1 transition-transform duration-200">
-                <img alt="Studio" className="w-10 h-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDxQW6Y1-UgHPfKJBt4ZcJbrrdliuVJPza9UCUeudG09zArOazgvvoSGCFQZmA0UZ2VAbI1PMZXXaiv6xV-etXe7l4-5zVSnaccKx01UUyCjbAddHxPbTknWY47ibHow_d8clZHOMxMOJEARiT0xXWFlSbHyuvL3yTldFxtTxml8WmAtFO5xkCGbfzBATRbszexaCmJG6LWE-PrXgFYTU5qLZSoOfpwPT2P2gGbR8x3uMKE02QhExr84A" />
-              </div>
-              <span className="text-xs font-semibold text-gray-600">Studio</span>
-            </div>
-
-            {/* App Item 6: Subscriptions */}
-            <div className="flex flex-col items-center group cursor-pointer" onClick={onStartNow}>
-              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-3 group-hover:-translate-y-1 transition-transform duration-200">
-                <img alt="Subscriptions" className="w-10 h-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuArNdmUuJvboI-3mWnfX81G5LQNU90r48uMBRXF0_yMzB4w7hamBQkhpsx4liqbztGr9NX5kL4u54EliIhD39fycqQk2GZ5m1Ae9Ayz7mxTu2leRyASXJNTPCY9QDkQharNzP2KWTRmM9yTk8IJf2Z9neqYCvuUwnVcok8DOl73u1CQZLqUyg-IADy01ZOrfoXp9e8vwuXLvyGZsdJxsnRCTWIrGdH9HrvmFg9yxuzsvQp4U_GpjgmLlw" />
-              </div>
-              <span className="text-xs font-semibold text-gray-600">Subscriptions</span>
-            </div>
-
-            {/* App Item 7: AI */}
-            <div className="flex flex-col items-center group cursor-pointer" onClick={onStartNow}>
-              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-3 group-hover:-translate-y-1 transition-transform duration-200">
-                <img alt="AI" className="w-10 h-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPQ8ZOvBoMbmmpCg9YR0r7LN--zYzr9YURZmj8PXjvTKg_A34yy9kKYti6hcj_4eIDKtTYjWHLfh25N9UGm-2HfFWzczNeRcBhOx6-Q9tP-82gvJ6lPQZShN-Jp1ATNHqf04jzbT3o__2a9UDTl8WBanKypF7rWaaMUyMz1YLa7l09WUsAhY914RbeOeTJH5NSaSC6lG0sgZdwTo_Qr1uHBLQpf0DmOhdc2VvTHK_wsZZcj_aeOEabhw" />
-              </div>
-              <span className="text-xs font-semibold text-gray-600">AI</span>
-            </div>
-
-            {/* App Item 8: Point of Sale */}
-            <div className="flex flex-col items-center group cursor-pointer" onClick={onStartNow}>
-              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-3 group-hover:-translate-y-1 transition-transform duration-200">
-                <img alt="Point of Sale" className="w-10 h-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyZ-yx4nCf3pAZP1ZtgpRWKx11yZ1vSQFiNrSBkDWjOuTI25CC9Ithlt_y2AGdODF5UNnaPyQHn0Jw0BPv3yFWShUVJYqW84W0yZhVQPhI_Ql6QTBV0oNjKCffFPOIYTeDEpcgZPi0C0L2hqVvB1kza5AtNrUEJgek02bYV9ym6jHjvLnr3Q2S6hgV8Fr6DJIrNKcZzoqkhc-gPrteAnyG1Z8ki4Z32bWVg-GYu0paDgAomUHmUgjSyQ" />
-              </div>
-              <span className="text-xs font-semibold text-gray-600">Point of Sale</span>
-            </div>
-
-          </div>
-
-          <div className="text-right mt-8">
-            <button 
-              onClick={onStartNow}
-              className="text-[#604058] font-bold hover:underline inline-flex items-center text-sm bg-transparent border-none cursor-pointer"
-            >
-              View all Apps 
-              <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M14 5l7 7m0 0l-7 7m7-7H3" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-              </svg>
-            </button>
-          </div>
-        </section>
-        {/* END: App Grid */}
-
-        {/* BEGIN: Value Proposition Text */}
-        <section className="max-w-3xl mx-auto px-6 mt-16 text-center lg:text-left">
-          <p className="text-xl md:text-2xl text-gray-800 leading-relaxed font-semibold mb-6">
-            <strong className="font-black text-gray-950">Imagine a vast collection of business apps at your disposal.</strong> Got something to improve? There is an app for that. No complexity, no cost, just a one-click install.
-          </p>
-          <p className="text-gray-500 text-base leading-relaxed font-medium">
-            Each app simplifies a process and empowers more people. Imagine the impact when everyone gets the right tool for the job, tailored with native AI.
-          </p>
-        </section>
-        {/* END: Value Proposition Text */}
-
-      </div>
-      {/* END: App Grid Area Background */}
-
+      <br></br>
+      <br></br>
+      <br></br>
       {/* BEGIN: Main Features Area */}
       <main className="bg-white relative z-10">
         
