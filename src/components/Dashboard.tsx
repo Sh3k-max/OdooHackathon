@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, UserPlus, Users, Search, ClipboardList, Calendar, Play, Square, User, ShieldCheck, ChevronDown, LayoutDashboard, Bell } from 'lucide-react';
+import { LogOut, UserPlus, Users, Search, ClipboardList, Calendar, Play, Square, User, ShieldCheck, ChevronDown, LayoutDashboard } from 'lucide-react';
 import type { Company, Employee, AttendanceRecord, TimeOffRequest } from '../types';
 import { EmployeeCard } from './EmployeeCard';
 import { EmployeeDetailModal } from './EmployeeDetailModal';
@@ -477,78 +477,52 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </button>
               </div>
 
-              {/* Card D: Portal Information */}
+              {/* Card D: Alert Feed & Activities */}
               <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
-                <div className="space-y-2">
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Portal Information</span>
-                  <p className="text-[10px] text-gray-550 font-medium leading-relaxed">
-                    Upload documents/transcripts directly, check real-time attendance timelines, view read-only salary structures, and manage pending leaves.
-                  </p>
-                </div>
-                <button
-                  onClick={() => {
-                    setShowMyProfileModal(true);
-                  }}
-                  className="w-full py-1.5 bg-slate-50 border border-gray-200 hover:bg-slate-100 text-gray-700 text-[10px] font-bold rounded-lg transition-colors text-center uppercase tracking-wider"
-                >
-                  Manage Documents
-                </button>
-              </div>
+                <div className="space-y-2 min-h-0 flex-1 flex flex-col">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block shrink-0">Alert Feed & Activities</span>
+                  
+                  <div className="divide-y divide-gray-150 text-[10px] font-semibold text-gray-600 overflow-y-auto pr-1 flex-1">
+                    {/* Row 1: Attendance Status Alert */}
+                    <div className="flex gap-2 py-2 items-center leading-tight">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold text-gray-800">Attendance:</span>{' '}
+                        <span className="text-gray-405">{isCheckedIn ? `Checked In (${checkInTimeStr})` : 'Checked Out'}</span>
+                      </div>
+                    </div>
 
-            </div>
+                    {/* Row 2: Leave Request alerts */}
+                    <div className="flex gap-2 py-2 items-center leading-tight">
+                      <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
+                      <div className="min-w-0 truncate">
+                        <span className="text-[10px] font-bold text-gray-800">Leaves:</span>{' '}
+                        <span className="text-gray-405">
+                          {timeOffRequests.filter(req => req.employeeId === currentSession.id).length > 0 ? (
+                            `Active is ${timeOffRequests.filter(req => req.employeeId === currentSession.id)[0].status.toUpperCase()}`
+                          ) : (
+                            'No pending leaves'
+                          )}
+                        </span>
+                      </div>
+                    </div>
 
-            {/* B. Alert Feed & Activities (Flat List with divide-y and no inner card borders) */}
-            <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm text-left">
-              <div className="flex items-center gap-1.5 pb-2 border-b border-gray-100 mb-2.5">
-                <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Alert Feed & Activities</h4>
-              </div>
-
-              <div className="divide-y divide-gray-100 text-xs font-semibold text-gray-600">
-                {/* Row 1: Attendance Status Alert */}
-                <div className="flex gap-2.5 py-3 items-center">
-                  <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                    isCheckedIn ? 'bg-emerald-50 text-emerald-600 animate-pulse' : 'bg-red-50 text-red-500'
-                  }`}>
-                    <Bell className="w-3.5 h-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-gray-800 leading-tight">Attendance Check Alert</div>
-                    <p className="text-[9.5px] text-gray-405 font-medium leading-none mt-0.5">
-                      {isCheckedIn ? `Checked IN for work. Active check-in logged at ${checkInTimeStr}.` : 'Checked OUT. Remember to clock-in for the shift.'}
-                    </p>
+                    {/* Row 3: Public Holiday Alert */}
+                    <div className="flex gap-2 py-2 items-center leading-tight">
+                      <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold text-gray-800">Holiday:</span>{' '}
+                        <span className="text-gray-405">Kite Festival (Jan 14)</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                {/* Row 2: Leave Request alerts */}
-                <div className="flex gap-2.5 py-3 items-center">
-                  <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                    <Calendar className="w-3.5 h-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-gray-800 leading-tight">Time Off Registry Notification</div>
-                    <p className="text-[9.5px] text-gray-405 font-medium leading-none mt-0.5 truncate">
-                      {timeOffRequests.filter(req => req.employeeId === currentSession.id).length > 0 ? (
-                        `Your leave request is currently: ${timeOffRequests.filter(req => req.employeeId === currentSession.id)[0].status.toUpperCase()}`
-                      ) : (
-                        'No pending leave requests logged in your directory.'
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Row 3: Public Holiday Alert */}
-                <div className="flex gap-2.5 py-3 items-center">
-                  <span className="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                    <Bell className="w-3.5 h-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-gray-800 leading-tight">Upcoming Public Holiday</div>
-                    <p className="text-[9.5px] text-gray-405 font-medium leading-none mt-0.5">
-                      Next public holiday: Kite Festival on January 14, 2026.
-                    </p>
-                  </div>
+                <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[9px] text-gray-400 font-bold uppercase select-none leading-none shrink-0 pt-1.5">
+                  <span>Live Activity logs</span>
+                  <span className="text-[8px] font-mono text-gray-300">Sync Active</span>
                 </div>
               </div>
+
             </div>
 
           </div>
