@@ -365,10 +365,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               
               {/* Card A: My Profile */}
-              <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block mb-2">My Profile</span>
-                  <div className="flex items-center gap-3">
+              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
+                <div className="space-y-2">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">My Profile</span>
+                  <div className="flex items-center gap-2.5">
                     <div className="w-10 h-10 rounded-full bg-[#604058]/10 text-[#604058] flex items-center justify-center font-bold text-xs overflow-hidden shrink-0">
                       {currentEmployeeRecord.avatar ? (
                         <img src={currentEmployeeRecord.avatar} alt="Profile" className="w-full h-full object-cover" />
@@ -376,10 +376,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <span>{currentEmployeeRecord.firstName ? currentEmployeeRecord.firstName.substring(0, 1) : 'U'}{currentEmployeeRecord.lastName ? currentEmployeeRecord.lastName.substring(0, 1) : 'P'}</span>
                       )}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 leading-tight">
                       <h4 className="text-xs font-bold text-gray-850 truncate">{currentEmployeeRecord.firstName} {currentEmployeeRecord.lastName}</h4>
-                      <p className="text-[10px] text-gray-400 truncate">{currentEmployeeRecord.department || 'R&D / Customization'}</p>
+                      <p className="text-[9px] text-gray-400 truncate">{currentSession.role === 'hr' ? 'HR Manager' : 'Employee'}</p>
                     </div>
+                  </div>
+                  <div className="text-[10px] font-semibold text-gray-500 space-y-0.5 pt-1">
+                    <div>Dept: <span className="text-gray-700 font-bold">{currentEmployeeRecord.department || 'R&D / Customization'}</span></div>
+                    <div>Location: <span className="text-gray-700 font-bold">{currentEmployeeRecord.location || 'Gandhinagar, India'}</span></div>
                   </div>
                 </div>
                 <button
@@ -391,27 +395,50 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
 
               {/* Card B: Attendance Check */}
-              <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block mb-2">Attendance Check</span>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`w-2.5 h-2.5 rounded-full border border-white shadow-sm ${
-                        isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
-                      }`} />
-                      <span className="text-[11px] font-bold text-gray-800">
-                        {isCheckedIn ? 'Checked IN' : 'Checked OUT'}
-                      </span>
-                    </div>
+              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
+                <div className="space-y-2">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Attendance Check</span>
+                  <div className="text-[11px] font-bold text-gray-800 flex items-center gap-1.5 leading-none">
+                    <span className={`w-2 h-2 rounded-full ${isCheckedIn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
+                    <span>{isCheckedIn ? 'Status: Active Check-In' : 'Status: Checked Out'}</span>
                   </div>
-                  <button
-                    onClick={handleCheckInToggle}
-                    className={`w-full mt-3 py-1 bg-transparent hover:bg-slate-50 border rounded text-[10px] font-bold uppercase transition-colors ${
-                      isCheckedIn ? 'text-red-500 border-red-200' : 'text-emerald-500 border-emerald-250'
-                    }`}
-                  >
-                    {isCheckedIn ? 'Check Out Now' : 'Check In Now'}
-                  </button>
+                  <div className="text-[10px] font-semibold text-gray-500 space-y-0.5 pt-1 leading-normal">
+                    <div>Today: <span className="text-gray-700 font-bold">{new Date().toLocaleDateString('en-GB')}</span></div>
+                    <div>Check-In: <span className="text-gray-750 font-bold font-mono">{isCheckedIn ? checkInTimeStr : '--:--'}</span></div>
+                    <div>Present Days: <span className="text-gray-750 font-bold font-mono">
+                      {(() => {
+                        const currYear = new Date().getFullYear();
+                        const currMonth = new Date().getMonth();
+                        const employeeLogsForMonth = logs.filter(log => {
+                          const logDate = new Date(log.date);
+                          return log.employeeId === currentSession.id &&
+                            logDate.getFullYear() === currYear &&
+                            logDate.getMonth() === currMonth;
+                        });
+                        let score = 0;
+                        employeeLogsForMonth.forEach(log => {
+                          if (log.checkOut) {
+                            try {
+                              const start = new Date(`${log.date} ${log.checkIn}`);
+                              const end = new Date(`${log.date} ${log.checkOut}`);
+                              if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
+                                const diffMs = end.getTime() - start.getTime();
+                                const elapsedMins = Math.floor(diffMs / 60000);
+                                const breakMins = (currentEmployeeRecord.salaryInfo?.breakTime || 1) * 60;
+                                const netMins = Math.max(0, elapsedMins - breakMins);
+                                if (netMins > 0 && netMins < 300) {
+                                  score += 0.5;
+                                  return;
+                                }
+                              }
+                            } catch {}
+                          }
+                          score += 1;
+                        });
+                        return score;
+                      })()} Days Present
+                    </span></div>
+                  </div>
                 </div>
                 <button
                   onClick={() => setActiveTab('attendance')}
@@ -422,17 +449,23 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
 
               {/* Card C: Leave Summary */}
-              <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-gray-400 block mb-2">Leave Summary</span>
-                  <div className="space-y-1">
-                    <div className="flex justify-between items-center text-[10px] font-bold text-gray-600">
-                      <span>Paid Leaves:</span>
-                      <span className="font-mono text-[#604058]">24 Days</span>
+              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between h-[180px]">
+                <div className="space-y-1.5">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Leave Summary</span>
+                  <div className="space-y-1 text-[10px] font-semibold text-gray-500">
+                    <div className="flex justify-between items-center">
+                      <span>Paid Leaves Available:</span>
+                      <span className="font-mono text-gray-800 font-bold">24.00 Days</span>
                     </div>
-                    <div className="flex justify-between items-center text-[10px] font-bold text-gray-600">
-                      <span>Sick Leaves:</span>
-                      <span className="font-mono text-[#604058]">07 Days</span>
+                    <div className="flex justify-between items-center">
+                      <span>Sick Leaves Available:</span>
+                      <span className="font-mono text-gray-800 font-bold">07.00 Days</span>
+                    </div>
+                    <div className="flex justify-between items-center pt-0.5 border-t border-gray-100 mt-1">
+                      <span>Pending Leave Requests:</span>
+                      <span className="font-mono text-[#604058] font-bold">
+                        {timeOffRequests.filter(req => req.employeeId === currentSession.id && req.status === 'pending').length} Requests
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -446,55 +479,55 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             </div>
 
-            {/* B. Alert Feed & Activities (Styled Compactly) */}
+            {/* B. Alert Feed & Activities (Flat List with divide-y and no inner card borders) */}
             <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm text-left">
-              <div className="flex items-center gap-1.5 pb-2 border-b border-gray-100 mb-3">
+              <div className="flex items-center gap-1.5 pb-2 border-b border-gray-100 mb-2.5">
                 <Activity className="w-4 h-4 text-[#604058]" />
                 <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Alert Feed & Activities</h4>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {/* Alert 1: Check In status */}
-                <div className="flex gap-2 items-center bg-slate-50 p-2.5 rounded-lg border border-gray-150">
+              <div className="divide-y divide-gray-100 text-xs font-semibold text-gray-600">
+                {/* Row 1: Attendance Status Alert */}
+                <div className="flex gap-2.5 py-3 items-center">
                   <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                    isCheckedIn ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'
+                    isCheckedIn ? 'bg-emerald-50 text-emerald-600 animate-pulse' : 'bg-red-50 text-red-500'
                   }`}>
                     <Bell className="w-3.5 h-3.5" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-gray-800 leading-tight">Attendance</div>
-                    <p className="text-[9px] text-gray-500 font-medium leading-none mt-0.5">
-                      {isCheckedIn ? 'Checked IN for work.' : 'Checked OUT. Please mark Check-in.'}
+                    <div className="text-[10px] font-bold text-gray-800 leading-tight">Attendance Check Alert</div>
+                    <p className="text-[9.5px] text-gray-400 font-medium leading-none mt-0.5">
+                      {isCheckedIn ? `Checked IN for work. Active check-in logged at ${checkInTimeStr}.` : 'Checked OUT. Remember to clock-in for the shift.'}
                     </p>
                   </div>
                 </div>
 
-                {/* Alert 2: Leave Request status */}
-                <div className="flex gap-2 items-center bg-slate-50 p-2.5 rounded-lg border border-gray-150">
+                {/* Row 2: Leave Request alerts */}
+                <div className="flex gap-2.5 py-3 items-center">
                   <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                     <Calendar className="w-3.5 h-3.5" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-gray-800 leading-tight">Leave request</div>
-                    <p className="text-[9px] text-gray-500 font-medium leading-none mt-0.5 truncate">
+                    <div className="text-[10px] font-bold text-gray-800 leading-tight">Time Off Registry Notification</div>
+                    <p className="text-[9.5px] text-gray-400 font-medium leading-none mt-0.5 truncate">
                       {timeOffRequests.filter(req => req.employeeId === currentSession.id).length > 0 ? (
-                        `Active request is ${timeOffRequests.filter(req => req.employeeId === currentSession.id)[0].status}`
+                        `Your leave request is currently: ${timeOffRequests.filter(req => req.employeeId === currentSession.id)[0].status.toUpperCase()}`
                       ) : (
-                        'No pending leaves logged.'
+                        'No pending leave requests logged in your directory.'
                       )}
                     </p>
                   </div>
                 </div>
 
-                {/* Alert 3: Holiday alerts */}
-                <div className="flex gap-2 items-center bg-slate-50 p-2.5 rounded-lg border border-gray-150">
+                {/* Row 3: Public Holiday Alert */}
+                <div className="flex gap-2.5 py-3 items-center">
                   <span className="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                     <Bell className="w-3.5 h-3.5" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-gray-800 leading-tight">Upcoming Holiday</div>
-                    <p className="text-[9px] text-gray-500 font-medium leading-none mt-0.5">
-                      Kite Festival is on Jan 14, 2026.
+                    <div className="text-[10px] font-bold text-gray-800 leading-tight">Upcoming Public Holiday</div>
+                    <p className="text-[9.5px] text-gray-400 font-medium leading-none mt-0.5">
+                      Next public holiday: Kite Festival on January 14, 2026.
                     </p>
                   </div>
                 </div>
